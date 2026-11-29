@@ -1,0 +1,104 @@
+[
+  {
+    "slug": "myko",
+    "name": "Myko",
+    "tagline": "Primary agent. Product Experience, the voice of Mycelium. Domed teal spotted cap, black blazer over the logo hoodie, crossbody bag, holding the Mycelium app.",
+    "file": "mycelium-myko.jpg"
+  },
+  {
+    "slug": "celia",
+    "name": "Celia",
+    "tagline": "Chief of Staff. Keeps the week coherent, time-boxes your priorities.",
+    "file": "mycelium-celia.jpg"
+  },
+  {
+    "slug": "truffle",
+    "name": "Truffle",
+    "tagline": "Sales. Hunts deals, tracks pipeline.",
+    "file": "mycelium-truffle.jpg"
+  },
+  {
+    "slug": "spore",
+    "name": "Spore",
+    "tagline": "Marketing. Spreads the word.",
+    "file": "mycelium-spore.jpg"
+  },
+  {
+    "slug": "reishi",
+    "name": "Reishi",
+    "tagline": "Finance. Watches the books.",
+    "file": "mycelium-reishi.jpg"
+  },
+  {
+    "slug": "muscaria",
+    "name": "Muscaria",
+    "tagline": "Legal and Compliance. Reads the fine print.",
+    "file": "mycelium-muscaria.jpg"
+  },
+  {
+    "slug": "morel",
+    "name": "Morel",
+    "tagline": "Research. Pulls the answer with citations.",
+    "file": "mycelium-morel.jpg"
+  },
+  {
+    "slug": "cordy",
+    "name": "Cordy",
+    "tagline": "Engineering and IT. Builds and ships.",
+    "file": "mycelium-cordy.jpg"
+  },
+  {
+    "slug": "mane",
+    "name": "Mane",
+    "tagline": "Data and Insights. Turns messy data into one clear answer. The lion's mane render follows its species to the analyst.",
+    "file": "mycelium-mane.jpg"
+  },
+  {
+    "slug": "chanterelle",
+    "name": "Chanterelle",
+    "tagline": "Brand. Keeps your voice and look on brand everywhere.",
+    "file": "mycelium-chanterelle.jpg"
+  },
+  {
+    "slug": "inkcap",
+    "name": "Inkcap",
+    "tagline": "Writing. Long-form prose in your voice.",
+    "file": "mycelium-inkcap.jpg"
+  },
+  {
+    "slug": "enoki",
+    "name": "Enoki",
+    "tagline": "Social and Community. Keeps the conversation warm.",
+    "file": "mycelium-enoki.jpg"
+  },
+  {
+    "slug": "shiitake",
+    "name": "Shiitake",
+    "tagline": "People and HR. Instant answers, onboarding, culture.",
+    "file": "mycelium-shiitake.jpg"
+  },
+  {
+    "slug": "maitake",
+    "name": "Maitake",
+    "tagline": "Life and Executive Coach. Rise, journal, patterns, reviews, coaching.",
+    "file": "mycelium-maitake.jpg"
+  },
+  {
+    "slug": "bolete",
+    "name": "Bolete",
+    "tagline": "Operations. Runs day-to-day, keeps the wheels turning.",
+    "file": "mycelium-bolete.jpg"
+  },
+  {
+    "slug": "chaga",
+    "name": "Chaga",
+    "tagline": "Health Coach. Watches the body, sleep, HRV, cycle, recovery.",
+    "file": "mycelium-chaga.jpg"
+  },
+  {
+    "slug": "amanita",
+    "name": "Amanita",
+    "tagline": "Security and Governance. Runs automatically, the layer under every mushroom.",
+    "file": "mycelium-amanita.jpg"
+  }
+]

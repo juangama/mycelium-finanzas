@@ -1,0 +1,386 @@
+{
+  "bannedColorFamilies": [
+    "blue",
+    "orange",
+    "pink",
+    "purple",
+    "violet"
+  ],
+  "colors": [
+    {
+      "register": "Forest Floor",
+      "role": "Page background",
+      "token": "cream-50",
+      "value": "#FBF9F6",
+      "variant": "light"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Card / raised surface",
+      "token": "cream-100",
+      "value": "#F6F2EB",
+      "variant": "light"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Secondary surface",
+      "token": "surface-2",
+      "value": "#ECE6DB",
+      "variant": "light"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Hairline border",
+      "token": "border",
+      "value": "#ECE6DB",
+      "variant": "light"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Stronger border",
+      "token": "border-strong",
+      "value": "#D9D1C2",
+      "variant": "light"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Ink / primary text",
+      "token": "cream-900",
+      "value": "#15140F",
+      "variant": "light"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Secondary text (AA on cream)",
+      "token": "ink-soft",
+      "value": "#5E5A4F",
+      "variant": "light"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Meta, captions (AA even at the smallest shipped UI sizes)",
+      "token": "ink-faint",
+      "value": "#6B6456",
+      "variant": "light"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Primary accent (~5:1 AA text on cream)",
+      "token": "moss-600",
+      "value": "#556746",
+      "variant": "light"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Hover / pressed moss",
+      "token": "moss-hover",
+      "value": "#3F4E34",
+      "variant": "light"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Decorative light moss (never body text)",
+      "token": "moss-300",
+      "value": "#A8B59A",
+      "variant": "light"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Soft moss fill / pill background",
+      "token": "moss-wash",
+      "value": "#E3E6DD",
+      "variant": "light"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Rare warning / gold text on light surfaces (AA at small sizes)",
+      "token": "gold",
+      "value": "#7D6224",
+      "variant": "light"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Error / destructive text and icons on light surfaces (AA at small sizes)",
+      "token": "danger",
+      "value": "#9F4937",
+      "variant": "light"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Page canvas (warm near-black)",
+      "token": "cream-950",
+      "value": "#0B0A07",
+      "variant": "dark"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Elevated / card surface",
+      "token": "cream-900",
+      "value": "#15140F",
+      "variant": "dark"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Border / secondary card",
+      "token": "cream-800",
+      "value": "#26241F",
+      "variant": "dark"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Stronger border",
+      "token": "border-strong",
+      "value": "#3E3B34",
+      "variant": "dark"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Ink / primary text",
+      "token": "cream-50",
+      "value": "#FBF9F6",
+      "variant": "dark"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Secondary text",
+      "token": "ink-soft",
+      "value": "#B5AD9C",
+      "variant": "dark"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Meta (AA on the lightest dark secondary surface)",
+      "token": "ink-faint",
+      "value": "#968F7E",
+      "variant": "dark"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Accent on dark (~9:1+)",
+      "token": "moss-300",
+      "value": "#A8B59A",
+      "variant": "dark"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Hover / glow accent on dark",
+      "token": "moss-hover",
+      "value": "#C8D0BD",
+      "variant": "dark"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Pressed / deeper accent on dark",
+      "token": "moss-deep",
+      "value": "#6B7D57",
+      "variant": "dark"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Soft moss fill / focus halo on dark",
+      "token": "moss-wash",
+      "value": "#2D3924",
+      "variant": "dark"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Rare secondary glow / warning text on dark surfaces",
+      "token": "gold",
+      "value": "#E6D18A",
+      "variant": "dark"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Error / destructive text and icons on dark surfaces",
+      "token": "danger",
+      "value": "#F4A4A4",
+      "variant": "dark"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Signature gesture. Retrieval-pulse and signal moments ONLY. Never a general accent, never body text.",
+      "token": "bio-teal",
+      "value": "#5EEAD4",
+      "variant": "signature"
+    },
+    {
+      "register": "Forest Floor",
+      "role": "Readable retrieval-pulse / signal text on light surfaces ONLY. Never a general accent.",
+      "token": "bio-teal-light",
+      "value": "#0A6E5A",
+      "variant": "signature"
+    },
+    {
+      "register": "Parchment",
+      "role": "Slide / page background",
+      "token": "bg",
+      "value": "#F1EEE0",
+      "variant": "situational"
+    },
+    {
+      "register": "Parchment",
+      "role": "Card surface",
+      "token": "card",
+      "value": "#FCFBF6",
+      "variant": "situational"
+    },
+    {
+      "register": "Parchment",
+      "role": "Hairline border",
+      "token": "border",
+      "value": "#E6E2D4",
+      "variant": "situational"
+    },
+    {
+      "register": "Parchment",
+      "role": "Headings, deep ink-navy",
+      "token": "ink",
+      "value": "#15293B",
+      "variant": "situational"
+    },
+    {
+      "register": "Parchment",
+      "role": "Body copy",
+      "token": "slate",
+      "value": "#52646A",
+      "variant": "situational"
+    },
+    {
+      "register": "Parchment",
+      "role": "Eyebrows, numerals, bars, icons (decorative)",
+      "token": "teal (display)",
+      "value": "#15B89A",
+      "variant": "situational"
+    },
+    {
+      "register": "Parchment",
+      "role": "Teal as readable text, AA on parchment",
+      "token": "teal (text)",
+      "value": "#0A6E5A",
+      "variant": "situational"
+    },
+    {
+      "register": "Bioluminescent",
+      "role": "Near-black canvas",
+      "token": "bg",
+      "value": "#06090A",
+      "variant": "situational"
+    },
+    {
+      "register": "Bioluminescent",
+      "role": "Bioluminescent teal",
+      "token": "accent",
+      "value": "#5EEAD4",
+      "variant": "situational"
+    },
+    {
+      "register": "Bioluminescent",
+      "role": "Text",
+      "token": "ink",
+      "value": "#E8ECEB",
+      "variant": "situational"
+    }
+  ],
+  "identityTintException": {
+    "appliesTo": "Small identity marks in Studio: semantic section icons and contact/file-type marks, plus existing desk portrait unread rings. The shared Soft Wash section treatment is bounded by the Rule below. Desk rings still show only while that desk's own «What's new» has unread records, never on the active desk (apps/desktop/src/components/identity/identity-mark.tsx, apps/desktop/src/components/shell/sidebar.tsx).",
+    "rule": "The six approved fill/glyph pairs may colour small identity marks. This is a sanctioned exception to the single-accent rule and bannedColorFamilies. The shared Soft Wash panel may mix at most 35% of its approved identity FILL into the neutral panel surface near the heading, fading back to neutral within 84px; never use the stronger glyph colour as a panel fill or saturate a whole card. Tints never colour body text, action buttons, links or focus rings; moss stays the action colour and semantic danger remains separate. A name accompanies each mark, colour is never the only signal, and the same semantic category keeps its tint across desks. Exact shared geometry and category mapping are in docs/design-system/components-and-patterns.md.",
+    "status": "The section/contact/file marks and bounded Soft Wash are the shared design direction from the 2026-11-03 Home review and Home/Truffle parity correction; this is design authority, not a claim that all screens have shipped it. The unread portrait-ring pilot remains Truffle-only under tickets#5770, with its existing own-view unread conditions. Sessions never create desk news or receive tinted tiles. Other desks retain their fixed identity assignments for future own-view news; Bio is muted teal and signal teal stays signal-only.",
+    "tints": [
+      {
+        "dark": {
+          "fill": "#3E2323",
+          "glyph": "#D59090"
+        },
+        "light": {
+          "fill": "#F6DCD8",
+          "glyph": "#C46262"
+        },
+        "name": "Rosa"
+      },
+      {
+        "dark": {
+          "fill": "#2A243D",
+          "glyph": "#A291D4"
+        },
+        "light": {
+          "fill": "#E7E0F5",
+          "glyph": "#8A74C9"
+        },
+        "name": "Lila"
+      },
+      {
+        "dark": {
+          "fill": "#2D362B",
+          "glyph": "#AAC2A3"
+        },
+        "light": {
+          "fill": "#DDE8D6",
+          "glyph": "#5E7F55"
+        },
+        "name": "Musgo"
+      },
+      {
+        "dark": {
+          "fill": "#21403B",
+          "glyph": "#89DCD0"
+        },
+        "light": {
+          "fill": "#D3F0EA",
+          "glyph": "#2C9485"
+        },
+        "name": "Bio"
+      },
+      {
+        "dark": {
+          "fill": "#403021",
+          "glyph": "#DDB288"
+        },
+        "light": {
+          "fill": "#F8E1C8",
+          "glyph": "#B57233"
+        },
+        "name": "Rebozuelo"
+      },
+      {
+        "dark": {
+          "fill": "#403921",
+          "glyph": "#DDC988"
+        },
+        "light": {
+          "fill": "#F3EBC8",
+          "glyph": "#9E832B"
+        },
+        "name": "Oro"
+      }
+    ]
+  },
+  "minimumTextContrast": 4.5,
+  "noSerif": true,
+  "schemaVersion": 1,
+  "signalOnlyColorFamilies": [
+    "teal"
+  ],
+  "source": "mycelium-studio/docs/design-system/foundations.md",
+  "typography": [
+    {
+      "canonical": "Söhne Halbfett (Klim)",
+      "fallback": "Inter Tight",
+      "role": "Display + headings"
+    },
+    {
+      "canonical": "Söhne (Klim)",
+      "fallback": "Inter",
+      "role": "Body"
+    },
+    {
+      "canonical": "Berkeley Mono (Berkeley Graphics)",
+      "fallback": "JetBrains Mono",
+      "role": "Eyebrows, code, tags"
+    }
+  ],
+  "vendorMarkException": {
+    "appliesTo": "third-party vendor marks rendered through the ConnectorMark seam (apps/desktop/src/components/connect/connector-mark.tsx)",
+    "rule": "A third-party vendor's own mark keeps the vendor's own colours. This is a sanctioned exception to the single-accent rule and to bannedColorFamilies. It covers the mark's own pixels only, never Mycelium chrome around the mark, and never text.",
+    "status": "Active: Connect bundles authentic vendor artwork with recorded sources. Only capability and first-party rows use semantic glyphs."
+  }
+}
