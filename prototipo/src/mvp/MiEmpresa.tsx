@@ -7,20 +7,22 @@ import { leerMonto, usd } from '../lib/dinero'
 import { conDia, hoyIso } from '../lib/fechas'
 import { ir } from '../lib/ruta'
 import { CajaVoz } from './CajaVoz'
+import { Entrevista } from './Entrevista'
 import { TableroChat } from './Conversacion'
 import { avisarNivel } from './camino'
 import { Campo, FormularioPorForma, claseInput } from './Formularios'
 import { CATEGORIAS_GASTO, GUIA_HISTORIA, HISTORIA_EJEMPLO, empresaDesdeHistoria, interpretarHistoriaReglas, normalizarPerfil, promptHistoria, sumarPerfil, type PerfilHistoria } from './historia'
 import { aplicarInterpretacion, cargar, crearEmpresa, guardar, interpretarFrase, preguntasDelDia, type Empresa, type FormaPregunta } from './logica'
 
-type Etapa = { paso: 'historia' } | { paso: 'revision'; perfil: PerfilHistoria; texto: string; aviso: string } | { paso: 'formulario' }
+type Etapa = { paso: 'entrevista' } | { paso: 'historia' } | { paso: 'revision'; perfil: PerfilHistoria; texto: string; aviso: string } | { paso: 'formulario' }
 
 export function MiEmpresa() {
   const [empresa, setEmpresa] = useState<Empresa | null>(() => cargar())
-  const [etapa, setEtapa] = useState<Etapa>({ paso: 'historia' })
+  const [etapa, setEtapa] = useState<Etapa>({ paso: 'entrevista' })
   useEffect(() => guardar(empresa), [empresa])
-  if (empresa) return <TableroChat empresa={empresa} onCambio={(e) => setEmpresa(avisarNivel(e))} onBorrar={() => { setEmpresa(null); setEtapa({ paso: 'historia' }) }} />
-  if (etapa.paso === 'revision') return <Revision {...etapa} onVolver={() => setEtapa({ paso: 'historia' })} onCrear={setEmpresa} />
+  if (empresa) return <TableroChat empresa={empresa} onCambio={(e) => setEmpresa(avisarNivel(e))} onBorrar={() => { setEmpresa(null); setEtapa({ paso: 'entrevista' }) }} />
+  if (etapa.paso === 'revision') return <Revision {...etapa} onVolver={() => setEtapa({ paso: 'entrevista' })} onCrear={setEmpresa} />
+  if (etapa.paso === 'entrevista') return <Marco><Entrevista onListo={(perfil, texto) => setEtapa({ paso: 'revision', perfil, texto, aviso: '' })} onHistoria={() => setEtapa({ paso: 'historia' })} onFormulario={() => setEtapa({ paso: 'formulario' })} /></Marco>
   if (etapa.paso === 'formulario') return <CrearFormulario onCrear={setEmpresa} onVolver={() => setEtapa({ paso: 'historia' })} />
   return <Historia onEntendido={(perfil, texto, aviso) => setEtapa({ paso: 'revision', perfil, texto, aviso })} onFormulario={() => setEtapa({ paso: 'formulario' })} />
 }
@@ -349,7 +351,7 @@ function Revision({ perfil, texto, aviso, onVolver, onCrear }: { perfil: PerfilH
             Crear mi flujo de caja
           </Boton>
           <Boton variante="secundario" onClick={onVolver} icono={<ArrowCounterClockwise size={16} />}>
-            Volver a contar
+            Empezar de nuevo
           </Boton>
         </div>
       </div>
