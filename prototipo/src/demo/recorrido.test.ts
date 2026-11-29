@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { proyectar, saldoAl } from '../engine/caja'
 import { HOY, PERIODOS_DEMO } from './datos'
-import { AVANCE_INICIAL, PASOS, fuentesLeidas, hojaEnPaso, notasEnPaso } from './recorrido'
+import { AVANCE_INICIAL, PASOS, etapaDe, fuentesLeidas, hojaEnPaso, notasEnPaso } from './recorrido'
 
 const cierre = (paso: number, a = AVANCE_INICIAL) => proyectar(hojaEnPaso(paso, a), PERIODOS_DEMO)[1].saldoFinal
-const todo = { perfil: true, cobro: true, decision: true, revision: true }
+const todo = { enviados: PASOS.map((_, i) => i), perfil: true, cobro: true, decision: true, revision: true }
 
 describe('la demo como recorrido: cada fuente cambia la caja', () => {
   it('10 pasos', () => expect(PASOS).toHaveLength(10))
@@ -23,5 +23,15 @@ describe('la demo como recorrido: cada fuente cambia la caja', () => {
     expect(fuentesLeidas(5)).toEqual(['extracto', 'contable', 'correo', 'chat', 'carpeta'])
     expect(notasEnPaso(3, todo).map((n) => n.titulo)).toEqual(['Perfil · Martín Soler'])
     expect(notasEnPaso(9, todo)).toHaveLength(6)
+  })
+
+  it('antes de que Martín comparta, el paso muestra lo del paso anterior', () => {
+    const conEnvio = PASOS.findIndex((p) => p.envio)
+    expect(conEnvio).toBeGreaterThanOrEqual(0)
+    expect(etapaDe(conEnvio, AVANCE_INICIAL)).toBe(conEnvio - 1)
+    expect(etapaDe(conEnvio, { ...AVANCE_INICIAL, enviados: [conEnvio] })).toBe(conEnvio)
+  })
+  it('arranca en cero: sin envíos no hay cuentas', () => {
+    expect(hojaEnPaso(etapaDe(0, AVANCE_INICIAL), AVANCE_INICIAL).cuentas).toHaveLength(0)
   })
 })

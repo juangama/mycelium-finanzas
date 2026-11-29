@@ -6,7 +6,7 @@ import { Avatar, Badge, Boton, Eyebrow, SignalDot, cx } from '../components/ui'
 import { proyectar, saldoAl } from '../engine/caja'
 import { PERIODOS_DEMO, PERIODOS_HOJA, HOY } from '../demo/datos'
 import { irAOperacion } from '../demo/operacion'
-import { AVANCE_INICIAL, FUENTES, PASOS, estadoDemo, fuentesLeidas, hojaEnPaso, notasEnPaso, type Avance, type FuenteId, type Hablante, type Llegada } from '../demo/recorrido'
+import { AVANCE_INICIAL, FUENTES, PASOS, estadoDemo, etapaDe, fuentesLeidas, hojaEnPaso, notasEnPaso, type Avance, type FuenteId, type Hablante, type Llegada } from '../demo/recorrido'
 import { Lockup } from '../demo/Shell'
 import { usd } from '../lib/dinero'
 import { ir } from '../lib/ruta'
@@ -20,11 +20,11 @@ const CLAVE = 'mycelium-recorrido-vela'
 
 /** Qué decisiones ya se tomaron hasta el paso `i` (las que vienen después aún no existen). */
 function avanceHasta(i: number, a: Avance): Avance {
-  return { perfil: a.perfil && i >= 0, cobro: a.cobro && i >= 6, decision: a.decision && i >= 7, revision: a.revision && i >= 8 }
+  return { enviados: a.enviados, perfil: a.perfil && i >= 0, cobro: a.cobro && i >= 6, decision: a.decision && i >= 7, revision: a.revision && i >= 8 }
 }
 
 function numeros(i: number, a: Avance) {
-  const h = hojaEnPaso(i, avanceHasta(i, a))
+  const h = hojaEnPaso(etapaDe(i, a), avanceHasta(i, a))
   const r = proyectar(h, PERIODOS_DEMO)
   return { saldo: saldoAl(h, HOY), cierre: r[1].saldoFinal, filas: h.movimientos.length + h.programados.length + h.porCobrar.length, conCuenta: h.cuentas.length > 0 }
 }
@@ -32,7 +32,10 @@ function numeros(i: number, a: Avance) {
 function leerSesion(): { paso: number; avance: Avance } {
   try {
     const t = sessionStorage.getItem(CLAVE)
-    if (t) return JSON.parse(t)
+    if (t) {
+      const v = JSON.parse(t)
+      if (v?.avance?.enviados) return v
+    }
   } catch {
     /* sin almacenamiento */
   }
@@ -59,18 +62,20 @@ export function Recorrido() {
   }, [paso, avance])
 
   const actual = PASOS[paso]
-  const hoja = useMemo(() => hojaEnPaso(paso, avance), [paso, avance])
-  const notas = notasEnPaso(paso, avance)
+  const etapa = etapaDe(paso, avance)
+  const hoja = useMemo(() => hojaEnPaso(etapa, avance), [etapa, avance])
+  const notas = notasEnPaso(etapa, avance)
   const n = numeros(paso, avance)
   const nPrevio = paso > 0 ? numeros(paso - 1, avance) : n
-  const pendiente = (actual.interaccion === 'perfil' && !avance.perfil) || (actual.interaccion === 'cobro' && !avance.cobro) || (actual.interaccion === 'decision' && !avance.decision)
+  const pendiente = (!!actual.envio && !avance.enviados.includes(paso)) || (actual.interaccion === 'perfil' && !avance.perfil) || (actual.interaccion === 'cobro' && !avance.cobro) || (actual.interaccion === 'decision' && !avance.decision)
   const nuevasFilas = useMemo(() => {
     if (paso === 0) return []
-    const antes = hojaEnPaso(paso - 1, avanceHasta(paso - 1, avance))
+    const antes = hojaEnPaso(etapaDe(paso - 1, avance), avanceHasta(paso - 1, avance))
     const ids = (h: typeof hoja) => new Set([...h.programados.map((x) => x.id), ...h.porCobrar.filter((c) => c.certeza === 'confirmado' || c.certeza === 'probable').map((x) => x.id)])
     const a = ids(antes)
     return [...ids(hoja)].filter((x) => !a.has(x))
   }, [paso, avance, hoja])
+  const enviar = (i: number) => setAvance((a) => ({ ...a, enviados: [...a.enviados, i], perfil: a.perfil || i === 0 }))
 
   const reiniciar = () => {
     setPaso(0)
@@ -115,19 +120,19 @@ export function Recorrido() {
         {/* 1. De dónde llega la información */}
         <aside className="order-2 space-y-4 lg:order-none lg:sticky lg:top-20 lg:self-start" aria-label="Fuentes">
           <div className="rounded-xl border border-cream-200 bg-cream-100 p-4">
-            <Eyebrow>1 · De dónde llega</Eyebrow>
+            <Eyebrow>1 · Lo que Martín comparte</Eyebrow>
             <ul className="mt-3 space-y-2" data-testid="fuentes">
               {FUENTES.map((f) => {
                 const Icono = ICONO[f.id]
-                const leyendo = actual.llega?.some((l) => l.fuente === f.id)
-                const leida = fuentesLeidas(paso).includes(f.id)
-                const conectada = paso >= 1
+                const leyendo = !!actual.llega?.some((l) => l.fuente === f.id) && avance.enviados.includes(paso)
+                const leida = fuentesLeidas(etapa).includes(f.id)
+                const conectada = leida
                 return (
                   <li key={f.id} className={cx('flex items-center gap-2.5 rounded-lg border px-2.5 py-2 transition-colors', leyendo ? 'border-teal-signal bg-teal-wash/60' : leida ? 'border-moss-light bg-white' : 'border-cream-200 bg-cream-50')}>
                     <Icono size={18} className={leyendo ? 'text-teal-text' : leida ? 'text-moss' : 'text-ink-faint'} />
                     <div className="min-w-0 flex-1">
                       <p className={cx('text-[13px] font-medium', conectada ? 'text-ink' : 'text-ink-faint')}>{f.nombre}</p>
-                      <p className="text-[11px] text-ink-faint">{leyendo ? 'Leyendo ahora' : leida ? 'Leída' : conectada ? 'Conectada' : 'Sin conectar'}</p>
+                      <p className="text-[11px] text-ink-faint">{leyendo ? 'Reishi lo está leyendo' : leida ? 'Ya lo compartió' : 'Todavía no'}</p>
                     </div>
                     {leyendo ? <SignalDot /> : leida ? <Check size={14} className="text-moss" /> : null}
                   </li>
@@ -157,11 +162,13 @@ export function Recorrido() {
                   {i + 1} · {p.capitulo} · {p.titulo}
                   <span className="h-px flex-1 bg-cream-200" />
                 </p>
-                {p.llega?.map((l) => <TarjetaLlegada key={l.titulo} l={l} />)}
-                {p.mensajes.map((m, j) => (
+                {p.antes?.map((m, j) => <Burbuja key={`a${j}`} de={m.de} texto={m.texto} />)}
+                {p.envio && !avance.enviados.includes(i) && i === paso && <Compositor texto={p.envio.texto} adjuntos={p.llega} boton={p.envio.boton} onEnviar={() => enviar(i)} />}
+                {p.envio && avance.enviados.includes(i) && <EnvioMartin texto={p.envio.texto} adjuntos={p.llega} />}
+                {(!p.envio || avance.enviados.includes(i)) && p.mensajes.map((m, j) => (
                   <Burbuja key={j} de={m.de} texto={m.texto} />
                 ))}
-                {p.interaccion && (
+                {(!p.envio || avance.enviados.includes(i)) && p.interaccion && (
                   <Interaccion
                     tipo={p.interaccion}
                     activa={i === paso}
@@ -184,7 +191,7 @@ export function Recorrido() {
             </span>
             {paso < PASOS.length - 1 ? (
               <Boton disabled={pendiente} onClick={() => setPaso((p) => p + 1)} data-testid="siguiente" icono={<ArrowRight size={16} />}>
-                {pendiente ? 'Responde arriba para seguir' : `Siguiente: ${PASOS[paso + 1].titulo}`}
+                {pendiente ? (actual.envio && !avance.enviados.includes(paso) ? 'Comparte arriba para seguir' : 'Responde arriba para seguir') : `Siguiente: ${PASOS[paso + 1].titulo}`}
               </Boton>
             ) : (
               <Boton onClick={() => irAOperacion(estadoDemo(avance), COLCHON)} data-testid="ir-operacion" icono={<ArrowRight size={16} />}>
@@ -202,7 +209,7 @@ export function Recorrido() {
               <Numero etiqueta="Saldo hoy" valor={n.conCuenta ? n.saldo : null} antes={nPrevio.conCuenta ? nPrevio.saldo : null} />
               <Numero etiqueta="Cierre 30 nov" valor={n.conCuenta ? n.cierre : null} antes={nPrevio.conCuenta ? nPrevio.cierre : null} colchon />
             </div>
-            <p className="mt-2 text-[11.5px] text-ink-faint">Colchón: {usd(COLCHON)} · {fuentesLeidas(paso).length} de 5 fuentes leídas · {n.filas} filas en la hoja</p>
+            <p className="mt-2 text-[11.5px] text-ink-faint">Colchón: {avance.perfil ? usd(COLCHON) : 'sin definir'} · {fuentesLeidas(etapa).length} de 5 fuentes compartidas · {n.filas} filas en la hoja</p>
           </div>
           <div className="overflow-hidden rounded-xl border border-cream-200 bg-white">
             <div className="flex items-center justify-between px-3 py-2">
@@ -216,7 +223,7 @@ export function Recorrido() {
             {n.conCuenta ? (
               <HojaView hoja={hoja} periodos={PERIODOS_DEMO} compacta alto={360} nuevas={nuevasFilas} />
             ) : (
-              <p className="px-3 pb-4 text-[13px] text-ink-soft">La hoja nace cuando llega el saldo de hoy.</p>
+              <p className="px-3 pb-4 text-[13px] text-ink-soft">Vacía. Nace cuando Martín comparta su saldo.</p>
             )}
           </div>
           <div className="rounded-xl border border-cream-200 bg-white p-3">
@@ -286,12 +293,48 @@ function Burbuja({ de, texto }: { de: Hablante; texto: string }) {
   )
 }
 
+function Adjuntos({ adjuntos }: { adjuntos?: Llegada[] }) {
+  if (!adjuntos?.length) return null
+  return (
+    <div className="mt-2 space-y-2">
+      {adjuntos.map((l) => (
+        <TarjetaLlegada key={l.titulo} l={l} />
+      ))}
+    </div>
+  )
+}
+
+function Compositor({ texto, adjuntos, boton, onEnviar }: { texto: string; adjuntos?: Llegada[]; boton: string; onEnviar: () => void }) {
+  return (
+    <div className="ml-auto max-w-[88%] rounded-2xl border-2 border-dashed border-moss bg-moss-wash/30 p-3" data-testid="compositor">
+      <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-moss">Martín va a compartir</p>
+      <p className="mt-1 text-[14px] text-ink">{texto}</p>
+      <Adjuntos adjuntos={adjuntos} />
+      <Boton className="mt-3" onClick={onEnviar} data-testid="enviar-a-reishi" icono={<ArrowRight size={16} />}>
+        {boton}
+      </Boton>
+    </div>
+  )
+}
+
+function EnvioMartin({ texto, adjuntos }: { texto: string; adjuntos?: Llegada[] }) {
+  return (
+    <div className="ml-auto max-w-[88%] animate-fadeUp">
+      <p className="mb-0.5 text-right text-[11.5px] font-medium text-ink-soft">Martín</p>
+      <div className="rounded-2xl rounded-tr-sm bg-moss px-4 py-2.5 text-[14.5px] leading-relaxed text-cream-50">
+        {texto}
+        <Adjuntos adjuntos={adjuntos} />
+      </div>
+    </div>
+  )
+}
+
 function TarjetaLlegada({ l }: { l: Llegada }) {
   const Icono = ICONO[l.fuente]
   return (
-    <div className="mx-auto max-w-[92%] animate-fadeUp rounded-xl border border-dashed border-teal-signal bg-teal-wash/30 px-4 py-3" data-testid="llegada">
-      <p className="flex flex-wrap items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.08em] text-teal-text">
-        <Icono size={14} /> Llegó de {NOMBRE_FUENTE[l.fuente]} · {l.cuando}
+    <div className="rounded-xl border border-cream-300 bg-white px-3 py-2.5 text-left" data-testid="llegada">
+      <p className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.08em] text-teal-text">
+        <Icono size={14} /> {NOMBRE_FUENTE[l.fuente]} · {l.cuando}
       </p>
       <p className="mt-1 text-[13.5px] font-medium text-ink">
         {l.titulo}
@@ -346,8 +389,9 @@ function Numero({ etiqueta, valor, antes, colchon }: { etiqueta: string; valor: 
     <div>
       <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-faint">{etiqueta}</p>
       <p key={valor ?? 'x'} className={cx('animate-fadeUp font-display text-[22px] font-semibold leading-tight tabular-nums', valor === null ? 'text-ink-faint' : valor < 0 ? 'text-danger' : colchon && valor < COLCHON * 1.02 ? 'text-gold' : 'text-ink')}>
-        {valor === null ? 'Sin datos' : usd(valor)}
+        {valor === null ? '$0' : usd(valor)}
       </p>
+      {valor === null && <p className="text-[11.5px] text-ink-faint">Aún sin datos</p>}
       {d !== 0 && <p className={cx('text-[11.5px] tabular-nums', d > 0 ? 'text-moss-hover' : 'text-danger')}>{usd(d, { signo: true })} en este paso</p>}
     </div>
   )
@@ -359,6 +403,9 @@ function Interaccion({ tipo, activa, avance, onAvance }: { tipo: string; activa:
   const [eligioA, setEligioA] = useState(false)
 
   if (tipo === 'perfil') {
+    return null
+  }
+  if (tipo === '__perfil_viejo') {
     if (avance.perfil) return null
     return (
       <div className="ml-9 flex flex-wrap gap-2">

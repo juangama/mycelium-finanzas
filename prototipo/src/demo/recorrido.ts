@@ -31,6 +31,10 @@ export interface Paso {
   titulo: string
   /** Qué debe entender el jurado de este paso, en una frase. */
   idea: string
+  /** Lo que se dice antes de que Martín comparta algo. */
+  antes?: { de: Hablante; texto: string }[]
+  /** Lo que Martín le comparte a Reishi en este paso: sin esto, Reishi no sabe nada nuevo. */
+  envio?: { texto: string; boton: string }
   llega?: Llegada[]
   mensajes: { de: Hablante; texto: string }[]
   interaccion?: Interaccion
@@ -41,55 +45,59 @@ export interface Paso {
 export const PASOS: Paso[] = [
   {
     capitulo: 'Onboarding',
-    titulo: 'Reishi conoce a Martín',
-    idea: 'No hay formularios: Mycelium plantea una hipótesis y la persona solo confirma.',
-    mensajes: [
-      { de: 'Myko', texto: 'Hola Martín. Por tu correo y la estructura de Vela Industrial, asumo que diriges una empresa B2B de unas 40 personas y que cada lunes lo que más te importa es saber qué dinero entra y qué sale. Confianza: 85 %.' },
-      { de: 'Myko', texto: '¿Es así? Y dime cuánto es lo mínimo que quieres tener siempre en el banco.' },
-    ],
+    titulo: 'Martín cuenta su empresa',
+    idea: 'Todo empieza en cero. Sin formularios ni historial: Martín cuenta su empresa con sus palabras.',
+    antes: [{ de: 'Myko', texto: 'Hola, soy Myko. Todavía no sé nada de tu empresa: cuéntamela como se la contarías a un amigo. ¿Qué hacen, quiénes son y qué te preocupa de la caja?' }],
+    envio: {
+      texto: 'Soy Martín, dirijo Vela Industrial: fabricamos empaques técnicos para otras empresas, somos 42 personas. Cada lunes lo que más me preocupa es saber qué dinero entra y qué sale esta semana. Nunca quiero tener menos de $10,000 en el banco.',
+      boton: 'Contar mi empresa',
+    },
+    mensajes: [{ de: 'Myko', texto: 'Entendido: empresa B2B de 42 personas, tu prioridad es la caja semanal y tu colchón mínimo es $10,000. Lo guardo en tu bóveda privada. Te presento a Reishi, que cuida los libros.' }],
     interaccion: 'perfil',
-    despues: [
-      { de: 'Martín', texto: 'Así es. Nunca quiero bajar de $10,000.' },
-      { de: 'Myko', texto: 'Anotado en tu bóveda privada: colchón de $10,000. Confianza: 98 %. Te presento a Reishi, que cuida los libros.' },
-    ],
   },
   {
     capitulo: 'Onboarding',
-    titulo: 'Fuentes y permisos',
-    idea: 'Se conectan las fuentes que ya existen y se decide quién ve qué antes de invitar al equipo.',
-    mensajes: [
-      { de: 'Reishi', texto: 'No necesito tu historial. Conecto cinco fuentes que ya tienes y armo tu caja desde el saldo de hoy: extracto bancario, sistema contable, correo, chat del equipo y carpeta compartida.' },
-      { de: 'Amanita', texto: 'Soy Amanita. Antes de que entre tu equipo, separo lo privado de lo compartido. Toca un rol para ver qué vería cada uno.' },
+    titulo: 'Qué le puedes dar a Reishi',
+    idea: 'Reishi trabaja solo con lo que le compartes. Y antes de invitar al equipo, se decide quién ve qué.',
+    antes: [
+      { de: 'Reishi', texto: 'Para armar tu caja no necesito acceso a nada todavía. Puedes darme lo que ya tienes, cuando quieras: tu extracto, las facturas de tu sistema contable, un correo, un mensaje del chat o un documento. Con cada cosa que me compartas, tu caja se completa.' },
+      { de: 'Amanita', texto: 'Soy Amanita. Todo lo que le des a Reishi queda en tu bóveda privada. Cuando invites a tu equipo, cada área verá solo lo suyo. Toca un rol para ver qué vería cada uno.' },
     ],
+    mensajes: [],
     interaccion: 'permisos',
   },
   {
     capitulo: 'Día 1',
-    titulo: 'Llega el saldo de hoy',
-    idea: 'La hoja de caja nace con una sola fila: el saldo real del banco.',
-    llega: [{ fuente: 'extracto', cuando: 'lun 16 nov, 9:05 a. m.', titulo: 'Extracto de la cuenta corriente', lineas: ['06 nov  Industrias Faro  +$9,800', '09 nov  Polímeros Alfa  -$8,200', '11 nov  Empaques Delta  +$6,400', '13 nov  Cargas laborales  -$11,500', 'Saldo hoy: $28,400'] }],
-    mensajes: [{ de: 'Reishi', texto: 'Tu hoja de caja nace aquí: $28,400 en el banco hoy. Todavía no sé qué viene; eso me lo dirán las otras fuentes.' }],
+    titulo: 'Martín sube su extracto',
+    idea: 'La hoja de caja nace con el primer dato real: el saldo del banco que Martín comparte.',
+    antes: [{ de: 'Reishi', texto: 'Empecemos por lo más simple: ¿cuánto tienes hoy en el banco? Si tienes el extracto a mano, súbelo.' }],
+    envio: { texto: 'Te subo el extracto de la cuenta corriente.', boton: 'Subir el extracto' },
+    llega: [{ fuente: 'extracto', cuando: 'lun 16 nov, 9:05 a. m.', titulo: 'extracto-cuenta-corriente.pdf', lineas: ['06 nov  Industrias Faro  +$9,800', '09 nov  Polímeros Alfa  -$8,200', '11 nov  Empaques Delta  +$6,400', '13 nov  Cargas laborales  -$11,500', 'Saldo hoy: $28,400'] }],
+    mensajes: [{ de: 'Reishi', texto: 'Leí 4 movimientos y tu saldo de hoy: $28,400. Tu hoja de caja nace aquí, con una sola fila. Todavía no sé qué viene: eso me lo dirá lo que me compartas.' }],
   },
   {
     capitulo: 'Día 1',
-    titulo: 'Lo que dice el sistema contable',
+    titulo: 'Martín comparte sus facturas',
     idea: 'Con solo el sistema contable, la foto es mala: tres facturas vencidas que nadie sabe si se van a pagar.',
+    envio: { texto: 'Te paso lo que exporté del sistema contable: lo que nos deben y lo que debemos pagar.', boton: 'Compartir las facturas' },
     llega: [
       {
         fuente: 'contable',
         cuando: 'lun 16 nov, 9:06 a. m.',
-        titulo: 'Facturas por cobrar y por pagar',
+        titulo: 'facturas-noviembre.csv',
         lineas: ['Por cobrar: NortePack $14,200 · vencida', 'Por cobrar: Grupo Almena $11,600 · vencida', 'Por cobrar: Soluciones Boreal $8,500 · vence 25 nov', 'Por cobrar: Distribuidora Cima $4,900 · vencida', 'Por pagar: Resinas $7,400 · Arriendo $6,500 · Fletes $2,500 · Nómina $22,000'],
       },
     ],
     mensajes: [
-      { de: 'Reishi', texto: 'Con lo que dice el sistema contable, noviembre cierra en -$1,500. Hay $38,400 por pagar y solo cuento con Soluciones Boreal, que paga puntual hace seis meses. Las otras tres facturas están vencidas y no tengo ninguna señal de que vayan a pagar.' },
+      { de: 'Reishi', texto: 'Con lo que dice el sistema contable, noviembre cierra en -$1,500. Hay $38,400 por pagar y solo cuento con Soluciones Boreal, que paga puntual. Las otras tres facturas están vencidas y no tengo ninguna señal de que vayan a pagar.' },
     ],
   },
   {
     capitulo: 'Día 1',
-    titulo: 'Lo que dice el correo',
+    titulo: 'Martín reenvía dos correos',
     idea: 'Una promesa por correo cambia la proyección: lo probable entra, pero marcado como probable.',
+    antes: [{ de: 'Reishi', texto: '¿Alguno de esos clientes te ha dicho cuándo paga? Si tienes correos de ellos, reenvíamelos.' }],
+    envio: { texto: 'Te reenvío lo que nos escribieron Almena y NortePack.', boton: 'Reenviar los correos' },
     llega: [
       { fuente: 'correo', cuando: 'vie 13 nov', de: 'Roberto Silva, Grupo Almena', titulo: 'Re: factura FAC-1049', lineas: ['«Ya quedó programada en el lote de pagos del jueves 19 de noviembre.»'] },
       { fuente: 'correo', cuando: 'jue 5 nov', de: 'Laura Gómez, NortePack', titulo: 'Re: factura FAC-1042', lineas: ['«Programamos pago para el 10 de noviembre.»'] },
@@ -100,20 +108,22 @@ export const PASOS: Paso[] = [
   },
   {
     capitulo: 'Día 1',
-    titulo: 'El chat y la carpeta: la contradicción',
+    titulo: 'Martín pega el chat y comparte un PDF',
     idea: 'Lo que ninguna fuente sabe sola: cruzarlas revela por qué no paga NortePack.',
+    antes: [{ de: 'Reishi', texto: '¿Alguien de tu equipo ha hablado con NortePack?' }],
+    envio: { texto: 'Diego, de ventas, me pasó esto. Y te comparto la nota de entrega que está en la carpeta.', boton: 'Compartir el chat y el PDF' },
     llega: [
       { fuente: 'chat', cuando: 'jue 12 nov', de: 'Laura Gómez a Diego (Ventas)', titulo: 'Hilo con NortePack', lineas: ['«No hemos liberado el pago porque nos falta la nota de entrega firmada del lote 4B.»'] },
-      { fuente: 'carpeta', cuando: 'sáb 14 nov', titulo: 'Nota-Entrega-Lote-4B.pdf', lineas: ['Firmada por bodega. Subida a la carpeta compartida.'] },
+      { fuente: 'carpeta', cuando: 'sáb 14 nov', titulo: 'Nota-Entrega-Lote-4B.pdf', lineas: ['Firmada por bodega.'] },
     ],
     mensajes: [
-      { de: 'Reishi', texto: 'Aquí está la contradicción. El sistema contable solo dice «vencida». El correo dice que pagaban el 10. El chat dice que no pagan porque falta la nota de entrega. Y la nota ya está en la carpeta compartida, firmada. Hay $14,200 trabados por un documento que nadie envió.' },
+      { de: 'Reishi', texto: 'Aquí está la contradicción. El sistema contable solo dice «vencida». El correo dice que pagaban el 10. El chat dice que no pagan porque falta la nota de entrega. Y la nota ya existe, firmada. Hay $14,200 trabados por un documento que nadie envió.' },
     ],
   },
   {
     capitulo: 'Caso 1',
     titulo: 'El cobro con memoria',
-    idea: 'Reishi redacta con toda la historia; la persona aprueba. Nada se envía solo.',
+    idea: 'Reishi redacta con toda la historia que le diste; Martín aprueba. Nada se envía solo.',
     mensajes: [{ de: 'Reishi', texto: 'Te dejé el correo listo para Laura, con la nota de entrega adjunta. La memoria vive en Mycelium: puedes redactar con Claude o con ChatGPT sin perder el contexto. Tú decides si va a tus borradores.' }],
     interaccion: 'cobro',
     despues: [
@@ -125,6 +135,7 @@ export const PASOS: Paso[] = [
     capitulo: 'Caso 2',
     titulo: 'Planta pide $6,800',
     idea: 'Una decisión de otra área, vista desde la caja: el coach compara caminos con números exactos y no decide por ti.',
+    envio: { texto: 'Sofía, de planta, me acaba de escribir esto. ¿Lo pago hoy?', boton: 'Reenviar el pedido de planta' },
     llega: [{ fuente: 'correo', cuando: 'vie 13 nov, 4:40 p. m.', de: 'Sofía Ríos, Planta', titulo: 'Selladora Térmica L2', lineas: ['«El técnico puede cambiar el módulo esta semana por $6,800 contra entrega. Si esperamos a diciembre corremos riesgo de parar la línea.»'] }],
     mensajes: [
       { de: 'Bolete', texto: 'Operaciones necesita reparar la Selladora L2 esta semana: $6,800.' },
@@ -138,29 +149,32 @@ export const PASOS: Paso[] = [
   },
   {
     capitulo: 'Caso 3',
-    titulo: 'El contrato que nadie revisó',
+    titulo: 'Martín comparte un contrato',
     idea: 'Cruzar la factura con el contrato encuentra dinero que se estaba yendo.',
-    llega: [{ fuente: 'carpeta', cuando: 'contrato vigente', titulo: 'Contrato Resinas del Norte', lineas: ['Precio pactado hasta diciembre: $6,200 por entrega.', 'Factura PRV-408 recibida: $7,400.'] }],
-    mensajes: [{ de: 'Reishi', texto: 'Resinas del Norte facturó $1,200 por encima del contrato. Si se corrige, el cierre de noviembre sube a $18,700.' }],
+    envio: { texto: 'Por si sirve, te paso el contrato con Resinas del Norte.', boton: 'Compartir el contrato' },
+    llega: [{ fuente: 'carpeta', cuando: 'contrato vigente', titulo: 'Contrato-Resinas-del-Norte.pdf', lineas: ['Precio pactado hasta diciembre: $6,200 por entrega.'] }],
+    mensajes: [{ de: 'Reishi', texto: 'Lo crucé con las facturas que me pasaste: Resinas del Norte facturó $7,400, $1,200 por encima del contrato. Si se corrige, el cierre de noviembre sube a $18,700.' }],
     interaccion: 'revision',
     despues: [{ de: 'Reishi', texto: 'La dejé en revisión con Clara, de Finanzas. Ahorro potencial: $1,200.' }],
   },
   {
     capitulo: 'Día a día',
     titulo: 'Lo que quedó construido',
-    idea: 'En minutos, con fuentes que ya existían, Vela Industrial tiene una caja con memoria. Desde aquí se opera cada día.',
-    mensajes: [{ de: 'Reishi', texto: 'Esto es lo que construimos juntos esta mañana. Desde ahora trabajamos día a día: me cuentas lo que pasa, subes el extracto cuando lo tengas y me preguntas lo que quieras.' }],
+    idea: 'En una mañana, solo con lo que Martín compartió, Vela Industrial tiene una caja con memoria. Desde aquí se opera cada día.',
+    mensajes: [{ de: 'Reishi', texto: 'Esto es lo que construimos juntos esta mañana, solo con lo que me compartiste. Desde ahora trabajamos día a día: me cuentas lo que pasa y me preguntas lo que quieras.' }],
   },
 ]
 
 export interface Avance {
+  /** Pasos en los que Martín ya compartió lo suyo. */
+  enviados: number[]
   perfil: boolean
   cobro: boolean
   decision: boolean
   revision: boolean
 }
 
-export const AVANCE_INICIAL: Avance = { perfil: false, cobro: false, decision: false, revision: false }
+export const AVANCE_INICIAL: Avance = { enviados: [], perfil: false, cobro: false, decision: false, revision: false }
 
 export function estadoDemo(a: Avance): EstadoDemo {
   return { borradorNortePack: a.cobro, decisionGuardada: a.decision, resinasEnRevision: a.revision }
@@ -214,7 +228,7 @@ export function notasEnPaso(paso: number, a: Avance): NotaBoveda[] {
     type: 'fact',
     etiqueta: 'Confirmado',
     claim: 'Martín dirige Vela Industrial (B2B, 42 personas). Cada lunes revisa qué entra y qué sale. Colchón mínimo en banco: $10,000.',
-    provenance: [{ source_type: 'manual', source_id: 'entrevista con Myko', captured_at: '2026-11-16T09:04:00-05:00' }],
+    provenance: [{ source_type: 'manual', source_id: 'lo que contó Martín', captured_at: '2026-11-16T09:04:00-05:00' }],
     confidence: 0.98,
     last_verified: '2026-11-16',
     freshness_days: 90,
@@ -223,4 +237,9 @@ export function notasEnPaso(paso: number, a: Avance): NotaBoveda[] {
   }
   const lista = todas.filter((n) => paso >= (desde[n.ruta] ?? 99))
   return a.perfil ? [perfil, ...lista] : lista
+}
+
+/** Hasta dónde sabe Reishi: un paso con algo por compartir solo cuenta cuando Martín ya lo compartió. */
+export function etapaDe(paso: number, a: Avance): number {
+  return PASOS[paso]?.envio && !a.enviados.includes(paso) ? paso - 1 : paso
 }

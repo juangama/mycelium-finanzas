@@ -250,7 +250,7 @@ function Chat({ empresa, onCambio, onVerDetalle }: { empresa: Empresa; onCambio:
         <Avatar nombre="Reishi" size={40} />
         <div className="min-w-0 flex-1">
           <p className="font-display text-[16px] font-semibold text-ink">Reishi</p>
-          <p className="truncate text-[12.5px] text-ink-soft">Tu compañero de finanzas en {empresa.hoja.empresa}. Cuéntale lo que pasa con la plata, como te salga.</p>
+          <p className="truncate text-[12.5px] text-ink-soft">Tu compañero de finanzas en {empresa.hoja.empresa}. Cuéntale lo que pasa con el dinero, como te salga.</p>
         </div>
         {conClaude && <span className="hidden rounded-full bg-teal-wash px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-teal-text sm:inline">Con Claude</span>}
       </header>
