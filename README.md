@@ -2,7 +2,7 @@
 
 **Reishi recuerda el dinero que nadie anotó.** Una extensión de Mycelium para Finanzas: Reishi arma una hoja de caja con memoria a partir de lo que ya circula en el sistema contable, el correo, el chat del equipo y una carpeta compartida; cita de dónde sale cada número, detecta cuando dos fuentes se contradicen y redacta la acción para que la persona solo apruebe. Empieza con algo tan simple como contar la empresa por voz.
 
-- **Demo en vivo:** (URL pública por agregar)
+- **Demo en vivo:** https://juangama.github.io/mycelium-finanzas/ (empieza por «Ver la demo guiada» o prueba «Contar mi empresa» con tu propio negocio)
 - **Cómo funciona y qué presentamos:** [`docs/sistema-y-propuesta.md`](docs/sistema-y-propuesta.md)
 
 Proyecto personal para el Reto Mycelium (no code) del hackathon de 30X, 3.ª edición. Entrega: domingo 29 nov 2026.
