@@ -25,7 +25,7 @@ const ok = (nombre, cond, detalle = '') => res.push({ nombre, ok: !!cond, detall
   await reglas('Inicio')
 
   // Demo guiada
-  await p.click('text=Ver la demo guiada')
+  await p.goto(BASE + '#/demo/1')
   await p.waitForTimeout(300)
   ok('P1: confianza inicial 85%', (await texto()).includes('CONFIANZA 85%'))
   for (let i = 0; i < 3; i++) {
@@ -137,12 +137,30 @@ const ok = (nombre, cond, detalle = '') => res.push({ nombre, ok: !!cond, detall
   ok('Persistencia: la empresa sigue tras recargar', (await texto()).includes('Panadería La Espiga'))
   await reglas('Tablero')
 
-  // De la demo guiada a la operación diaria
-  await p.goto(BASE + '#/demo/5')
+  // Demo guiada nueva: cada fuente cambia la caja
+  await p.goto(BASE)
+  await p.evaluate(() => sessionStorage.clear())
+  await p.click('text=Ver la demo guiada')
   await p.waitForTimeout(300)
-  await p.click('text=Empezar la operación diaria')
+  const sig = async () => { await p.click('[data-testid=siguiente]'); await p.waitForTimeout(200) }
+  const caja = async () => (await p.textContent('[data-testid=construye]')).replace(/\s+/g, ' ')
+  await p.click('[data-testid=confirmar-perfil]'); await sig(); await sig()
+  ok('Recorrido: el extracto crea la hoja con $28,400', (await caja()).includes('$28,400'))
+  await sig()
+  ok('Recorrido: solo con el sistema contable, -$1,500', (await caja()).includes('-$1,500'))
+  await sig()
+  ok('Recorrido: con la promesa por correo, $10,100', (await caja()).includes('$10,100'))
+  await sig()
+  ok('Recorrido: las 5 fuentes leídas y la contradicción', (await p.textContent('[data-testid=fuentes]')).includes('Leyendo ahora') && (await p.textContent('[data-testid=linea]')).includes('Aquí está la contradicción'))
+  await sig(); await p.click('text=Guardar en mis borradores'); await p.waitForTimeout(200)
+  ok('Recorrido: con el cobro, $24,300', (await caja()).includes('$24,300'))
+  await sig(); await p.click('[data-testid=elegir-b]'); await p.waitForTimeout(200)
+  ok('Recorrido: con la decisión, $17,500', (await caja()).includes('$17,500'))
+  await sig(); await p.click('text=Marcar en revisión con Clara'); await sig()
+  ok('Recorrido: resumen de lo construido', (await p.textContent('[data-testid=resumen]')).includes('6notas'))
+  await p.click('[data-testid=ir-operacion]')
   await p.waitForTimeout(500)
-  ok('Demo → operación: abre el tablero de Vela Industrial', p.url().endsWith('#/empresa') && (await texto()).includes('Vela Industrial') && (await p.textContent('[data-testid=chat]')).includes('Listo el onboarding'))
+  ok('Recorrido → operación diaria', p.url().endsWith('#/empresa') && (await p.textContent('[data-testid=chat]')).includes('Listo el onboarding'))
 
   // Visión
   await p.goto(BASE + '#/vision')
@@ -154,7 +172,7 @@ const ok = (nombre, cond, detalle = '') => res.push({ nombre, ok: !!cond, detall
   // Responsive
   for (const [w, h] of [[390, 844], [1024, 768]]) {
     const m = await b.newPage({ viewport: { width: w, height: h } })
-    for (const ruta of ['', '#/demo/1', '#/demo/2', '#/demo/3', '#/demo/4', '#/demo/5', '#/demo/hoja', '#/empresa', '#/vision']) {
+    for (const ruta of ['', '#/demo', '#/demo/1', '#/demo/2', '#/demo/3', '#/demo/4', '#/demo/5', '#/demo/hoja', '#/empresa', '#/vision']) {
       await m.goto(BASE + ruta)
       await m.waitForTimeout(250)
       const sw = await m.evaluate(() => document.documentElement.scrollWidth)

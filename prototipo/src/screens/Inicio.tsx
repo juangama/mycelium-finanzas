@@ -4,6 +4,15 @@ import { useDemo } from '../demo/contexto'
 import { Lockup } from '../demo/Shell'
 import { ir } from '../lib/ruta'
 
+function empezarDemo() {
+  try {
+    sessionStorage.removeItem('mycelium-recorrido-vela')
+  } catch {
+    /* sin almacenamiento */
+  }
+  ir('/demo')
+}
+
 export function Inicio() {
   const { reiniciar } = useDemo()
   return (
@@ -25,7 +34,7 @@ export function Inicio() {
                 icono={<PlayCircle size={18} />}
                 onClick={() => {
                   reiniciar()
-                  ir('/demo/1')
+                  empezarDemo()
                 }}
               >
                 Ver la demo guiada
@@ -61,7 +70,7 @@ export function Inicio() {
               className="mt-4 inline-flex items-center gap-1.5 self-start text-[14px] font-medium text-moss-hover hover:underline"
               onClick={() => {
                 reiniciar()
-                ir('/demo/1')
+                empezarDemo()
               }}
             >
               Empezar <ArrowRight size={15} />

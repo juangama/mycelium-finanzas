@@ -10,6 +10,7 @@ import { Pantalla4 } from './screens/Pantalla4'
 import { Pantalla5 } from './screens/Pantalla5'
 import { MiEmpresa } from './mvp/MiEmpresa'
 import { Vision } from './screens/Vision'
+import { Recorrido } from './screens/Recorrido'
 
 const TITULOS: Record<string, string> = {
   '/': 'Mycelium · Finanzas',
@@ -21,6 +22,7 @@ const TITULOS: Record<string, string> = {
   '/demo/hoja': 'Hoja de caja · Mycelium',
   '/empresa': 'Mi empresa · Mycelium',
   '/vision': 'Hacia dónde va · Mycelium',
+  '/demo': 'Demo guiada · Mycelium',
 }
 
 export function App() {
@@ -53,6 +55,8 @@ function Vista({ ruta }: { ruta: string }) {
       return <MiEmpresa />
     case '/vision':
       return <Vision />
+    case '/demo':
+      return <Recorrido />
     default:
       return <Inicio />
   }
