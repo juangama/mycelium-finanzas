@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowCounterClockwise, ArrowRight, Lightning, Sparkle, X } from '@phosphor-icons/react'
+import { ArrowCounterClockwise, ArrowRight, Lightning, Plus, Sparkle, X } from '@phosphor-icons/react'
 import { Avatar, Badge, Boton, Eyebrow, SignalDot, Tarjeta, cx } from '../components/ui'
 import { Lockup } from '../demo/Shell'
 import { capacidad, mensajeError } from '../ia/claude'
@@ -10,7 +10,7 @@ import { CajaVoz } from './CajaVoz'
 import { TableroChat } from './Conversacion'
 import { avisarNivel } from './camino'
 import { Campo, FormularioPorForma, claseInput } from './Formularios'
-import { GUIA_HISTORIA, HISTORIA_EJEMPLO, empresaDesdeHistoria, interpretarHistoriaReglas, normalizarPerfil, promptHistoria, sumarPerfil, type PerfilHistoria } from './historia'
+import { CATEGORIAS_GASTO, GUIA_HISTORIA, HISTORIA_EJEMPLO, empresaDesdeHistoria, interpretarHistoriaReglas, normalizarPerfil, promptHistoria, sumarPerfil, type PerfilHistoria } from './historia'
 import { aplicarInterpretacion, cargar, crearEmpresa, guardar, interpretarFrase, preguntasDelDia, type Empresa, type FormaPregunta } from './logica'
 
 type Etapa = { paso: 'historia' } | { paso: 'revision'; perfil: PerfilHistoria; texto: string; aviso: string } | { paso: 'formulario' }
@@ -141,6 +141,109 @@ function Historia({ onEntendido, onFormulario }: { onEntendido: (p: PerfilHistor
 
 const FREC: Record<string, string> = { mensual: 'al mes', quincenal: 'cada 15 días', semanal: 'a la semana', unica: 'una vez' }
 
+type Clave = 'ingresos' | 'gastos' | 'porCobrar' | 'porPagar'
+interface FilaNueva {
+  nombre: string
+  monto: number
+  frecuencia: 'mensual' | 'quincenal' | 'semanal' | 'unica'
+  categoria: string
+  fecha: string
+}
+
+const VACIO: Record<Clave, string> = {
+  ingresos: 'Todavía no hay ingresos.',
+  gastos: 'Todavía no hay pagos.',
+  porCobrar: 'Nadie te debe por ahora.',
+  porPagar: 'No debes nada por ahora.',
+}
+
+function ListaRevision({ titulo, k, items, onQuitar, onMonto, onAgregar }: { titulo: string; k: Clave; items: { nombre: string; monto: number; detalle: string }[]; onQuitar: (k: Clave, i: number) => void; onMonto: (k: Clave, i: number, v: string) => void; onAgregar: (k: Clave, f: FilaNueva) => void }) {
+  const [abierta, setAbierta] = useState(false)
+  return (
+    <Tarjeta className="bg-white" data-testid={`lista-${k}`}>
+      <Eyebrow tono="faint">{titulo}</Eyebrow>
+      {items.length ? (
+        <ul className="mt-2 divide-y divide-cream-200">
+          {items.map((it, i) => (
+            <li key={`${it.nombre}-${i}`} className="flex flex-wrap items-center gap-2 py-2">
+              <span className="min-w-0 flex-1 text-[14.5px] text-ink">
+                {it.nombre} <span className="text-[12.5px] text-ink-faint">· {it.detalle}</span>
+              </span>
+              <input aria-label={`Monto de ${it.nombre}`} defaultValue={it.monto} onBlur={(e) => onMonto(k, i, e.target.value)} inputMode="decimal" className="w-28 rounded-md border border-cream-300 px-2 py-1 text-right text-[14px] tabular-nums focus:border-moss focus:outline-none" />
+              <button aria-label={`Quitar ${it.nombre}`} onClick={() => onQuitar(k, i)} className="rounded p-1 text-ink-faint hover:bg-cream-100 hover:text-danger">
+                <X size={14} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2 text-[13.5px] text-ink-faint">{VACIO[k]}</p>
+      )}
+      {abierta ? (
+        <NuevaFila k={k} onCancelar={() => setAbierta(false)} onListo={(f) => { onAgregar(k, f); setAbierta(false) }} />
+      ) : (
+        <button onClick={() => setAbierta(true)} data-testid={`agregar-fila-${k}`} className="mt-2 inline-flex items-center gap-1 text-[13px] font-medium text-moss-hover hover:underline">
+          <Plus size={14} /> Agregar fila
+        </button>
+      )}
+    </Tarjeta>
+  )
+}
+
+function NuevaFila({ k, onListo, onCancelar }: { k: Clave; onListo: (f: FilaNueva) => void; onCancelar: () => void }) {
+  const [nombre, setNombre] = useState('')
+  const [monto, setMonto] = useState('')
+  const [frecuencia, setFrecuencia] = useState<FilaNueva['frecuencia']>('mensual')
+  const [categoria, setCategoria] = useState(CATEGORIAS_GASTO[0])
+  const [fecha, setFecha] = useState('')
+  const m = leerMonto(monto)
+  const listo = nombre.trim() && m !== null && m > 0
+  const deuda = k === 'porCobrar' || k === 'porPagar'
+  const etiqueta = k === 'ingresos' ? 'Cliente o ingreso' : k === 'gastos' ? 'Concepto' : k === 'porCobrar' ? 'Quién te debe' : 'A quién le debes'
+  const guardar = () => listo && onListo({ nombre: nombre.trim(), monto: m!, frecuencia, categoria, fecha })
+  return (
+    <div className="mt-3 grid gap-2 rounded-lg border border-cream-200 bg-cream-50 p-3 sm:grid-cols-2" data-testid={`nueva-fila-${k}`}>
+      <Campo etiqueta={etiqueta}>
+        <input className={claseInput} value={nombre} onChange={(e) => setNombre(e.target.value)} autoFocus />
+      </Campo>
+      <Campo etiqueta="Monto (USD)">
+        <input className={claseInput} inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && guardar()} placeholder="0" />
+      </Campo>
+      {deuda ? (
+        <Campo etiqueta="Fecha en que vence (opcional)">
+          <input type="date" className={claseInput} value={fecha} onChange={(e) => setFecha(e.target.value)} />
+        </Campo>
+      ) : (
+        <Campo etiqueta="Cada cuánto">
+          <select className={claseInput} value={frecuencia} onChange={(e) => setFrecuencia(e.target.value as FilaNueva['frecuencia'])}>
+            <option value="mensual">Al mes</option>
+            <option value="quincenal">Cada 15 días</option>
+            <option value="semanal">A la semana</option>
+            <option value="unica">Una sola vez</option>
+          </select>
+        </Campo>
+      )}
+      {k === 'gastos' && (
+        <Campo etiqueta="Categoría">
+          <select className={claseInput} value={categoria} onChange={(e) => setCategoria(e.target.value)}>
+            {CATEGORIAS_GASTO.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </Campo>
+      )}
+      <div className="flex flex-wrap gap-2 sm:col-span-2">
+        <Boton onClick={guardar} disabled={!listo} data-testid={`guardar-fila-${k}`} icono={<Plus size={16} />}>
+          Agregar
+        </Boton>
+        <Boton variante="secundario" onClick={onCancelar}>
+          Cancelar
+        </Boton>
+      </div>
+    </div>
+  )
+}
+
 function Revision({ perfil, texto, aviso, onVolver, onCrear }: { perfil: PerfilHistoria; texto: string; aviso: string; onVolver: () => void; onCrear: (e: Empresa) => void }) {
   const [p, setP] = useState<PerfilHistoria>(perfil)
   const [saldo, setSaldo] = useState(perfil.saldoHoy !== null ? String(perfil.saldoHoy) : '')
@@ -185,25 +288,12 @@ function Revision({ perfil, texto, aviso, onVolver, onCrear }: { perfil: PerfilH
     const s = leerMonto(saldo)
     onCrear(empresaDesdeHistoria({ ...p, saldoHoy: s }, hoyIso(), textoTotal))
   }
-  const Lista = ({ titulo, k, items }: { titulo: string; k: 'ingresos' | 'gastos' | 'porCobrar' | 'porPagar'; items: { nombre: string; monto: number; detalle: string }[] }) =>
-    items.length ? (
-      <Tarjeta className="bg-white">
-        <Eyebrow tono="faint">{titulo}</Eyebrow>
-        <ul className="mt-2 divide-y divide-cream-200">
-          {items.map((it, i) => (
-            <li key={i} className="flex flex-wrap items-center gap-2 py-2">
-              <span className="min-w-0 flex-1 text-[14.5px] text-ink">
-                {it.nombre} <span className="text-[12.5px] text-ink-faint">· {it.detalle}</span>
-              </span>
-              <input aria-label={`Monto de ${it.nombre}`} defaultValue={it.monto} onBlur={(e) => montoDe(k, i, e.target.value)} inputMode="decimal" className="w-28 rounded-md border border-cream-300 px-2 py-1 text-right text-[14px] tabular-nums focus:border-moss focus:outline-none" />
-              <button aria-label={`Quitar ${it.nombre}`} onClick={() => quitar(k, i)} className="rounded p-1 text-ink-faint hover:bg-cream-100 hover:text-danger">
-                <X size={14} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Tarjeta>
-    ) : null
+  const agregarFila = (k: Clave, fila: FilaNueva) =>
+    setP((x) => {
+      if (k === 'ingresos') return { ...x, ingresos: [...x.ingresos, { nombre: fila.nombre, monto: fila.monto, frecuencia: fila.frecuencia, dia: null, plazoDias: null }] }
+      if (k === 'gastos') return { ...x, gastos: [...x.gastos, { concepto: fila.nombre, monto: fila.monto, categoria: fila.categoria, frecuencia: fila.frecuencia, dia: null }] }
+      return { ...x, [k]: [...x[k], { nombre: fila.nombre, monto: fila.monto, fecha: fila.fecha || null }] }
+    })
 
   return (
     <Marco>
@@ -225,11 +315,11 @@ function Revision({ perfil, texto, aviso, onVolver, onCrear }: { perfil: PerfilH
             <input className={claseInput} inputMode="decimal" value={saldo} onChange={(e) => setSaldo(e.target.value)} placeholder="0" />
           </Campo>
         </Tarjeta>
-        <Lista titulo="Lo que te entra" k="ingresos" items={p.ingresos.map((x) => ({ nombre: x.nombre, monto: x.monto, detalle: `${FREC[x.frecuencia]}${x.plazoDias ? ` · paga a ${x.plazoDias} días` : ''}` }))} />
+        <ListaRevision onQuitar={quitar} onMonto={montoDe} onAgregar={agregarFila} titulo="Lo que te entra" k="ingresos" items={p.ingresos.map((x) => ({ nombre: x.nombre, monto: x.monto, detalle: `${FREC[x.frecuencia]}${x.plazoDias ? ` · paga a ${x.plazoDias} días` : ''}` }))} />
         {p.ventasMensuales ? <p className="px-1 text-[13px] text-ink-soft">Ventas totales que mencionaste: {usd(p.ventasMensuales)} al mes. Lo que no asignaste a un cliente lo proyecto como «Otras ventas».</p> : null}
-        <Lista titulo="Lo que pagas" k="gastos" items={p.gastos.map((x) => ({ nombre: x.concepto, monto: x.monto, detalle: `${FREC[x.frecuencia]}${x.dia ? ` · el ${x.dia}` : ''} · ${x.categoria}` }))} />
-        <Lista titulo="Te deben" k="porCobrar" items={p.porCobrar.map((x) => ({ nombre: x.nombre, monto: x.monto, detalle: x.fecha ? conDia(x.fecha) : 'sin fecha' }))} />
-        <Lista titulo="Debes" k="porPagar" items={p.porPagar.map((x) => ({ nombre: x.nombre, monto: x.monto, detalle: x.fecha ? conDia(x.fecha) : 'sin fecha' }))} />
+        <ListaRevision onQuitar={quitar} onMonto={montoDe} onAgregar={agregarFila} titulo="Lo que pagas" k="gastos" items={p.gastos.map((x) => ({ nombre: x.concepto, monto: x.monto, detalle: `${FREC[x.frecuencia]}${x.dia ? ` · el ${x.dia}` : ''} · ${x.categoria}` }))} />
+        <ListaRevision onQuitar={quitar} onMonto={montoDe} onAgregar={agregarFila} titulo="Te deben" k="porCobrar" items={p.porCobrar.map((x) => ({ nombre: x.nombre, monto: x.monto, detalle: x.fecha ? conDia(x.fecha) : 'sin fecha' }))} />
+        <ListaRevision onQuitar={quitar} onMonto={montoDe} onAgregar={agregarFila} titulo="Debes" k="porPagar" items={p.porPagar.map((x) => ({ nombre: x.nombre, monto: x.monto, detalle: x.fecha ? conDia(x.fecha) : 'sin fecha' }))} />
         {!p.ingresos.length && !p.gastos.length && !p.ventasMensuales && <p className="rounded-lg bg-gold-wash p-3 text-[14px] text-gold">No encontré montos en tu historia. Puedes volver a contarla con cifras aproximadas, o crear la hoja así y contármelo día a día.</p>}
         {p.faltantes.length > 0 && (
           <Tarjeta>
