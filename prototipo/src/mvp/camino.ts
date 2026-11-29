@@ -108,7 +108,7 @@ export function avisarNivel(e0: Empresa): Empresa {
   const logrado = ns.filter((x) => x.avance >= 1).pop()!
   const sig = nivelActual(ns)
   e.nivelAvisado = completos
-  decir(e, 'Reishi', `Llegaste al nivel ${logrado.n}, «${logrado.nombre}». Ahora ganas esto: ${logrado.queGanas} ${sig.avance < 1 ? `Siguiente paso: ${sig.queHaces.charAt(0).toLowerCase()}${sig.queHaces.slice(1)}` : ''}`.trim())
+  decir(e, 'Reishi', `Completaste el nivel ${logrado.n}, «${logrado.nombre}». Ahora ganas esto: ${logrado.queGanas} ${sig.avance < 1 ? `Siguiente paso: ${sig.queHaces.charAt(0).toLowerCase()}${sig.queHaces.slice(1)}` : ''}`.trim())
   return e
 }
 

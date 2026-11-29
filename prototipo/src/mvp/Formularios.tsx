@@ -3,13 +3,13 @@ import { Boton, cx } from '../components/ui'
 import { CATEGORIAS_BASE } from '../engine/caja'
 import { leerMonto, usd } from '../lib/dinero'
 import { conDia, sumarDias } from '../lib/fechas'
+import { filasComoTexto, leerArchivoExtracto, leerTextoExtracto } from './extracto'
 import {
   agregarCobro,
   agregarCuenta,
   agregarPago,
   cambiarColchon,
   importarExtracto,
-  leerExtracto,
   marcarHecho,
   type Empresa,
   type FormaPregunta,
@@ -55,7 +55,30 @@ export function FormularioPorForma({ forma, empresa, onCambio }: { forma: FormaP
   const [texto, setTexto] = useState('')
   const [cuentaId, setCuentaId] = useState(empresa.hoja.cuentas[0]?.id ?? '')
   const n = leerMonto(monto)
-  const extracto = useMemo(() => (forma === 'extracto' ? leerExtracto(texto, hoy) : null), [forma, texto, hoy])
+  const extracto = useMemo(() => (forma === 'extracto' ? leerTextoExtracto(texto, hoy) : null), [forma, texto, hoy])
+  const [avisoArchivo, setAvisoArchivo] = useState<{ texto: string; tono: 'ok' | 'alerta' } | null>(null)
+  const [leyendo, setLeyendo] = useState(false)
+  const subirArchivo = async (archivo: File | undefined) => {
+    if (!archivo) return
+    setLeyendo(true)
+    setAvisoArchivo(null)
+    try {
+      const r = await leerArchivoExtracto(archivo, hoy)
+      if (r.sinTexto) setAvisoArchivo({ tono: 'alerta', texto: `${r.nombre} parece un PDF escaneado o una imagen: no trae texto que pueda leer. Descárgalo de tu banca en línea como PDF con texto o como CSV, o copia y pega las filas.` })
+      else if (!r.filas.length) setAvisoArchivo({ tono: 'alerta', texto: `No encontré movimientos en ${r.nombre}. Cada movimiento debe empezar con su fecha y terminar con su monto. Prueba con el CSV o pega las filas.` })
+      else {
+        setTexto(filasComoTexto(r.filas))
+        setAvisoArchivo({
+          tono: r.dudosos ? 'alerta' : 'ok',
+          texto: `Leí ${r.filas.length} movimientos de ${r.nombre}.${r.dudosos ? ` En ${r.dudosos} no supe con certeza si el dinero entró o salió: revisa el signo (+ entra, − sale) antes de registrar.` : ''} Puedes corregir cualquier línea abajo.`,
+        })
+      }
+    } catch {
+      setAvisoArchivo({ tono: 'alerta', texto: 'No pude abrir el archivo. Si es un PDF con contraseña, quítasela o descárgalo en CSV.' })
+    } finally {
+      setLeyendo(false)
+    }
+  }
 
   const limpiar = () => {
     setA('')
@@ -171,7 +194,15 @@ export function FormularioPorForma({ forma, empresa, onCambio }: { forma: FormaP
     const filas = extracto?.filas ?? []
     return (
       <div className="space-y-3">
-        <Campo etiqueta="Pega aquí las filas del extracto" ayuda="Una fila por línea: fecha, descripción, monto. También sirve el formato con débito y crédito en columnas separadas.">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className={cx('inline-flex cursor-pointer items-center gap-2 rounded-lg border border-moss bg-moss px-3 py-2 text-[13.5px] font-medium text-cream-50 hover:bg-moss-hover', leyendo && 'pointer-events-none opacity-60')}>
+            <input type="file" accept=".pdf,.csv,.txt,application/pdf,text/csv" className="sr-only" data-testid="subir-extracto" onChange={(e) => { subirArchivo(e.target.files?.[0]); e.target.value = '' }} />
+            {leyendo ? 'Leyendo el archivo…' : 'Subir extracto (PDF o CSV)'}
+          </label>
+          <span className="text-[12px] text-ink-faint">Se lee en tu navegador; el archivo no se envía a ningún lado.</span>
+        </div>
+        {avisoArchivo && <p data-testid="aviso-archivo" className={cx('rounded-md p-2 text-[13px]', avisoArchivo.tono === 'ok' ? 'bg-moss-wash text-moss-hover' : 'bg-gold-wash text-gold')}>{avisoArchivo.texto}</p>}
+        <Campo etiqueta="O pega aquí las filas del extracto" ayuda="Una fila por línea: fecha, descripción, monto. También sirve el formato con débito y crédito, o el texto copiado de un PDF.">
           <textarea
             className={cx(claseInput, 'h-32 font-mono text-[12.5px]')}
             value={texto}

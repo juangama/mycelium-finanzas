@@ -266,7 +266,8 @@ El modo Crea tu empresa pasa a ser **Cuéntame tu empresa**:
 4. **Cuéntame tu día.** Diario por voz o texto: Reishi lo convierte en movimientos reales, cobros, pagos, ajuste de saldo o notas, y la persona confirma antes de guardar. Un pago real de un cliente estimado reemplaza el estimado aunque el monto difiera.
 5. **Un toque y listo.** Lo que debía pasar y no se ha visto en el banco se pregunta con "Sí, entró" o "Todavía no".
 6. **Ideas claras.** Tendencia a 8 semanas, semana más apretada, dependencia de un cliente, margen mensual y cuánto de la proyección ya es real.
-7. **Pregúntale a Reishi** (solo en claude.ai) y **modo detallado** (formularios, extractos y frase rápida) para quien quiere control fino.
+7. **Subir el extracto en PDF o CSV.** El archivo se lee en el navegador (no se envía a ningún lado): se reconstruyen las líneas del PDF, se toma la fecha del inicio y los montos del final, y si hay columna de saldo el signo sale de cómo cambia el saldo. Lo leído aparece como texto editable con vista previa y nada se registra sin confirmar. Un PDF escaneado (imagen) se avisa y se pide el CSV.
+8. **Pregúntale a Reishi** (solo en claude.ai) y **modo detallado** (formularios, extractos y frase rápida) para quien quiere control fino.
 
 Dentro de claude.ai (artefacto) se usa Claude para interpretar la historia y el diario, el dictado de claude.ai para la voz y su capacidad de descargas para el .xlsx. Fuera de claude.ai (Vercel) la voz usa el reconocimiento del navegador (Chrome) y la interpretación usa reglas.
 

@@ -22,7 +22,7 @@ describe('Tu camino', () => {
       e = pasarDia(e)
     }
     expect(niveles(e)[1].avance).toBe(1)
-    expect(e.chat.filter((m) => m.texto.includes('Llegaste al nivel 2')).length).toBe(1)
+    expect(e.chat.filter((m) => m.texto.includes('Completaste el nivel 2')).length).toBe(1)
   })
   it('extracto, fuentes y equipo avanzan los niveles 3 a 5', () => {
     let e = importarExtracto(base(), [{ fecha: HOY, descripcion: 'Comisión', monto: -5, categoria: 'Bancarios y comisiones' }])
