@@ -34,8 +34,6 @@ function diferencias(a: Metricas, b: Metricas): Cambio[] {
   const c: Cambio[] = []
   const add = (etiqueta: string, x: number, y: number) => Math.abs(x - y) >= 1 && c.push({ etiqueta, antes: x, despues: y })
   add('Saldo hoy', a.saldo, b.saldo)
-  add('Punto más bajo', a.minimo, b.minimo)
-  add('En 8 semanas', a.fin, b.fin)
   add('Por cobrar', a.cobrar, b.cobrar)
   return c
 }
@@ -62,6 +60,7 @@ export function TableroChat({ empresa, onCambio, onBorrar }: { empresa: Empresa;
   const h = empresa.hoja
   const [boveda, setBoveda] = useState(false)
   const [detalle, setDetalle] = useState(false)
+  const [proyeccion, setProyeccion] = useState(false)
   const [formaInicial, setFormaInicial] = useState<FormaPregunta>('cobro')
   const cerrarBoveda = useCallback(() => setBoveda(false), [])
   const detalleRef = useRef<HTMLDivElement>(null)
@@ -99,10 +98,13 @@ export function TableroChat({ empresa, onCambio, onBorrar }: { empresa: Empresa;
             <Eyebrow tono="faint">Pulso de tu caja</Eyebrow>
             <dl className="mt-3 space-y-3">
               <Pulso etiqueta="Saldo hoy" valor={m.saldo} />
-              <Pulso etiqueta={`Punto más bajo · sem. ${corta(m.semanaMinimo)}`} valor={m.minimo} alerta={m.minimo < h.colchon} nota={m.minimo < h.colchon ? `Bajo tu colchón de ${usd(h.colchon)}` : `${usd(m.minimo - h.colchon)} sobre el colchón`} />
-              <Pulso etiqueta="En 8 semanas" valor={m.fin} nota={m.fin >= m.saldo ? 'Tu caja crece' : 'Tu caja se reduce'} />
+              {proyeccion && <Pulso etiqueta={`Punto más bajo · sem. ${corta(m.semanaMinimo)}`} valor={m.minimo} alerta={m.minimo < h.colchon} nota={m.minimo < h.colchon ? `Bajo tu colchón de ${usd(h.colchon)}` : `${usd(m.minimo - h.colchon)} sobre el colchón`} />}
+              {proyeccion && <Pulso etiqueta="En 8 semanas" valor={m.fin} nota={m.fin >= m.saldo ? 'Tu caja crece' : 'Tu caja se reduce'} />}
             </dl>
-            <button onClick={() => verDetalle()} className="mt-4 inline-flex items-center gap-1 text-[12.5px] text-moss-hover hover:underline">
+            <button onClick={() => setProyeccion((v) => !v)} data-testid="ver-proyeccion" className="mt-3 block text-left text-[12.5px] text-moss-hover hover:underline">
+              {proyeccion ? 'Ocultar la proyección' : 'Ver punto más bajo y proyección a 8 semanas'}
+            </button>
+            <button onClick={() => verDetalle()} className="mt-2 inline-flex items-center gap-1 text-[12.5px] text-moss-hover hover:underline">
               Ver tus números en detalle <ArrowDown size={12} />
             </button>
           </Tarjeta>
