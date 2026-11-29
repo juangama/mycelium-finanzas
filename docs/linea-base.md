@@ -38,6 +38,7 @@ Encuadre: diseñamos para el mercado de Mycelium (producto en inglés, precios e
 
 | Cifra | Fuente |
 | --- | --- |
+| El 70 % de las startups con capital de riesgo que cerraron desde 2023 se quedaron sin capital (causa número uno; 431 empresas analizadas, varias causas por empresa) | CB Insights, *The top reasons startups fail* (actualización 2026) |
 | Más del 25 % de la semana laboral se va buscando información, y el 72 % tiene que preguntarle a alguien | Atlassian, *State of Teams* 2025 |
 | El 42 % del conocimiento institucional lo tiene una sola persona | Panopto, *Workplace Knowledge and Productivity Report* |
 | Una interrupción cada 2 minutos en la jornada | Microsoft, *Work Trend Index* 2025 |
