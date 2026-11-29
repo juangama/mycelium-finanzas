@@ -5,11 +5,19 @@ import type { Fuente, HojaDeCaja, Movimiento, Periodicidad, PorCobrar, Programad
 import { leerMonto, usd } from '../lib/dinero'
 import { aDiaHabil, aIso, conDia, diaSemana, diasEntre, sumarDias } from '../lib/fechas'
 
+export interface Cambio {
+  etiqueta: string
+  antes: number
+  despues: number
+}
+
 export interface MensajeChat {
   id: string
   de: 'Reishi' | 'Tú'
   texto: string
   fecha: string
+  /** Cómo cambiaron los números clave con este mensaje. */
+  cambios?: Cambio[]
 }
 
 export interface Empresa {

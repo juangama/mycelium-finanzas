@@ -83,13 +83,18 @@ function sumarMeses(iso: string, n: number): string {
 /** Flujos futuros (desde hoy) que todavía no han pasado por el banco. */
 export function lineasPendientes(hoja: HojaDeCaja, hasta: string, certezas = CERTEZAS_EN_PROYECCION): LineaProyeccion[] {
   const lineas: LineaProyeccion[] = []
+  const inicioCuentas = hoja.cuentas.reduce((m, c) => (c.fechaSaldoInicial < m ? c.fechaSaldoInicial : m), hoja.hoy)
+  const hace7 = sumarDias(hoja.hoy, -7)
+  const desdeVencidos = inicioCuentas > hace7 ? inicioCuentas : hace7
   for (const p of hoja.programados) {
     if (p.pagado || !certezas.includes(p.certeza)) continue
     // Un pago único vencido y sin pagar sigue pendiente: se proyecta para hoy.
-    // Los periódicos se proyectan de hoy en adelante: las ocurrencias pasadas se dan por atendidas.
-    const fechas = p.periodicidad ? ocurrencias(p, hoja.hoy, hasta) : [aDiaHabil(p.vence) < hoja.hoy ? hoja.hoy : aDiaHabil(p.vence)]
-    fechas.forEach((fecha, i) => {
-      if (fecha > hasta || p.pagadas?.includes(fecha)) return
+    // Periódicos: una ocurrencia de los últimos 7 días que no se ha visto en el banco sigue pendiente y se proyecta a hoy,
+    // igual que un pago único vencido. Las más viejas (o anteriores al saldo inicial) se dan por atendidas.
+    const fechas = p.periodicidad ? ocurrencias(p, desdeVencidos, hasta) : [aDiaHabil(p.vence)]
+    fechas.forEach((original, i) => {
+      if (original > hasta || p.pagadas?.includes(original)) return
+      const fecha = original < hoja.hoy ? hoja.hoy : original
       lineas.push({
         id: p.periodicidad ? `${p.id}#${i}` : p.id,
         fecha,
