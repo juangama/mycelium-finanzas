@@ -38,7 +38,7 @@ Encuadre: diseñamos para el mercado de Mycelium (producto en inglés, precios e
 
 | Cifra | Fuente |
 | --- | --- |
-| La mitad de las pequeñas empresas tiene caja para menos de un mes si dejan de entrarle pagos (mediana: 27 días) | JPMorgan Chase Institute, *Cash is King: Flows, Balances, and Buffer Days* (2016) |
+| El 70 % de las empresas que cerraron se quedaron sin dinero (frase del video, decisión de Juan del 29 nov). El estudio mide startups con capital de riesgo que cerraron desde 2023 (431 analizadas, varias causas por empresa); «antes de quedarse sin clientes» es interpretación nuestra | CB Insights, *The top reasons startups fail* (actualización 2026) |
 | Más del 25 % de la semana laboral se va buscando información, y el 72 % tiene que preguntarle a alguien | Atlassian, *State of Teams* 2025 |
 | El 42 % del conocimiento institucional lo tiene una sola persona | Panopto, *Workplace Knowledge and Productivity Report* |
 | Una interrupción cada 2 minutos en la jornada | Microsoft, *Work Trend Index* 2025 |
