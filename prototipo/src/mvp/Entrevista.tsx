@@ -76,7 +76,9 @@ export function Entrevista({ onListo, onHistoria, onFormulario }: { onListo: (p:
   const [lineas, setLineas] = useState<Linea[]>([{ de: 'Reishi', texto: PREGUNTAS[0].texto }])
   const respuestas = useRef<string[]>([])
   const caja = useRef<HTMLDivElement>(null)
-  useEffect(() => caja.current?.scrollTo({ top: caja.current.scrollHeight, behavior: 'smooth' }), [lineas])
+  useEffect(() => {
+    caja.current?.scrollTo({ top: caja.current.scrollHeight, behavior: 'smooth' })
+  }, [lineas])
   const fin = n >= PREGUNTAS.length
 
   const empresa = useMemo(() => empresaDesdeHistoria({ ...perfil, resumen: '' }, hoy, ''), [perfil, hoy])

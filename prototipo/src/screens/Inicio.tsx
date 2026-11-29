@@ -59,7 +59,7 @@ export function Inicio() {
             <Eyebrow tono="faint">2 minutos · Vela Industrial</Eyebrow>
             <h2 className="mt-2 font-display text-[22px] font-semibold text-ink">Demo guiada</h2>
             <p className="mt-2 flex-1 text-[15px] leading-relaxed text-ink-soft">
-              Un lunes a las 9:04 a. m. en una empresa de empaques de 42 personas. Onboarding en tres pasos y, después, lo que Reishi encuentra:
+              Un lunes a las 9:04 a. m. en una empresa de empaques de 42 personas. Martín le comparte a Reishi lo que ya tiene y, en una mañana, esto es lo que Reishi encuentra:
             </p>
             <ul className="mt-3 space-y-1.5 text-[14px] text-ink">
               <li>$14,200 de NortePack trabados por una nota de entrega que ya estaba en la carpeta compartida.</li>

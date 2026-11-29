@@ -6,12 +6,19 @@ import { usd } from '../lib/dinero'
 import { COLCHON, HOY, PERIODOS_DEMO, hojaVela, type EstadoDemo } from './datos'
 import { notasVela } from './notas'
 import { niveles } from '../mvp/camino'
+import { NOTA_PERFIL } from './recorrido'
 
 const cierre = (e: EstadoDemo) => proyectar(hojaVela(e), PERIODOS_DEMO)[1].saldoFinal
 
 export function empresaDesdeDemo(estado: EstadoDemo, colchon = COLCHON): Empresa {
   const hoja = hojaVela(estado)
   hoja.colchon = colchon
+  // En la operación diaria la caja sigue viva: la nómina se repite cada quincena y entran las ventas de diciembre.
+  hoja.programados = hoja.programados.map((x) => (x.id === 'NOM-11B' ? { ...x, periodicidad: 'quincenal' as const } : x))
+  hoja.programados.push({
+    id: 'VEN-DIC', ref: 'VEN-DIC', vence: '2026-12-04', concepto: 'Ventas de la semana (estimado)', categoria: 'Cobro a clientes',
+    area: 'Ventas', tipo: 'Ingreso', monto: 16500, certeza: 'probable', fuente: 'Historial', nota: 'Estimado de Reishi: promedio semanal de cobros; se vuelve real con el extracto', periodicidad: 'semanal',
+  })
   let n = 0
   const msg = (de: MensajeChat['de'], texto: string, cambios?: Cambio[]): MensajeChat => ({ id: `demo-${++n}`, de, texto, fecha: HOY, cambios })
 
@@ -53,7 +60,7 @@ export function empresaDesdeDemo(estado: EstadoDemo, colchon = COLCHON): Empresa
     dia: 1,
     creada: HOY,
     hoja,
-    notas: notasVela(estado).map((x) => ({ ...x, nueva: false })),
+    notas: [NOTA_PERFIL, ...notasVela(estado)].map((x) => ({ ...x, nueva: false })),
     chat,
     nuevas: [],
     hechos: ['cuentas', 'cobros', 'fijos', 'nomina', 'cartera', 'proveedores', 'colchon', 'resumen'],

@@ -116,9 +116,9 @@ export function Recorrido() {
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-[1440px] gap-5 px-4 pb-16 pt-5 md:px-6 lg:grid-cols-[210px_minmax(0,1fr)_400px]">
+      <main className="mx-auto grid max-w-[1440px] gap-5 px-4 pb-16 pt-5 md:px-6 grid-cols-[minmax(0,1fr)] lg:grid-cols-[210px_minmax(0,1fr)_400px]">
         {/* 1. De dónde llega la información */}
-        <aside className="order-2 space-y-4 lg:order-none lg:sticky lg:top-20 lg:self-start" aria-label="Fuentes">
+        <aside className="order-2 min-w-0 space-y-4 lg:order-none lg:sticky lg:top-20 lg:self-start" aria-label="Fuentes">
           <div className="rounded-xl border border-cream-200 bg-cream-100 p-4">
             <Eyebrow>1 · Lo que Martín comparte</Eyebrow>
             <ul className="mt-3 space-y-2" data-testid="fuentes">
@@ -202,7 +202,7 @@ export function Recorrido() {
         </section>
 
         {/* 3. Lo que se construye */}
-        <aside className="order-3 space-y-4 lg:sticky lg:top-20 lg:self-start" aria-label="Lo que se construye">
+        <aside className="order-3 min-w-0 space-y-4 lg:sticky lg:top-20 lg:self-start" aria-label="Lo que se construye">
           <div className="rounded-xl border border-cream-200 bg-cream-100 p-4" data-testid="construye">
             <Eyebrow>3 · Lo que se construye</Eyebrow>
             <div className="mt-3 grid grid-cols-2 gap-3">
@@ -501,7 +501,7 @@ function Resumen({ avance }: { avance: Avance }) {
   const h = hojaEnPaso(PASOS.length - 1, avance)
   const notas = notasEnPaso(PASOS.length - 1, avance)
   const items = [
-    { n: '5', t: 'fuentes conectadas y leídas, sin pedir historial' },
+    { n: '5', t: 'cosas que Martín compartió, sin dar acceso a nada' },
     { n: String(h.movimientos.length + h.programados.length + h.porCobrar.length), t: 'filas en la hoja de caja, cada una con su fuente' },
     { n: String(notas.length), t: 'notas en la bóveda, con confianza y vigencia' },
     { n: '$14,200', t: 'destrabados de NortePack con un borrador' },

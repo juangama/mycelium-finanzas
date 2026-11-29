@@ -46,7 +46,7 @@ export function niveles(e: Empresa): Nivel[] {
       queHaces: 'Dos minutos al día: «Cuéntame tu día».',
       queGanas: 'Lo estimado se vuelve real e Ideas claras confiables.',
       avance: Math.min(1, dias / 5),
-      detalle: `${dias} de 5 días con movimientos reales (${reales} movimientos).`,
+      detalle: `${dias} de 5 días con movimientos reales (${reales} ${reales === 1 ? 'movimiento' : 'movimientos'}).`,
     },
     {
       n: 3,

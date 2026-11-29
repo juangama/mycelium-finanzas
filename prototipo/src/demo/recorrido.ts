@@ -212,6 +212,21 @@ export function fuentesLeidas(paso: number): FuenteId[] {
   return orden.filter(([p]) => paso >= p).map(([, f]) => f)
 }
 
+/** Lo que Martín contó de su empresa en el onboarding. */
+export const NOTA_PERFIL: NotaBoveda = {
+  ruta: 'perfil/martin-soler.md',
+  titulo: 'Perfil · Martín Soler',
+  type: 'fact',
+  etiqueta: 'Confirmado',
+  claim: 'Martín dirige Vela Industrial (B2B, 42 personas). Cada lunes revisa qué entra y qué sale. Colchón mínimo en banco: $10,000.',
+  provenance: [{ source_type: 'manual', source_id: 'lo que contó Martín', captured_at: '2026-11-16T09:04:00-05:00' }],
+  confidence: 0.98,
+  last_verified: '2026-11-16',
+  freshness_days: 90,
+  memory_class: 'procedural',
+  areas: ['Dirección'],
+}
+
 /** Lo que la bóveda va guardando, paso a paso. */
 export function notasEnPaso(paso: number, a: Avance): NotaBoveda[] {
   const todas = notasVela(estadoDemo(a))
@@ -222,19 +237,7 @@ export function notasEnPaso(paso: number, a: Avance): NotaBoveda[] {
     'decisiones/2026-11-16-compuerta-selladora-l2.md': 7,
     'finanzas/resinas-sobreprecio-contrato.md': 8,
   }
-  const perfil: NotaBoveda = {
-    ruta: 'perfil/martin-soler.md',
-    titulo: 'Perfil · Martín Soler',
-    type: 'fact',
-    etiqueta: 'Confirmado',
-    claim: 'Martín dirige Vela Industrial (B2B, 42 personas). Cada lunes revisa qué entra y qué sale. Colchón mínimo en banco: $10,000.',
-    provenance: [{ source_type: 'manual', source_id: 'lo que contó Martín', captured_at: '2026-11-16T09:04:00-05:00' }],
-    confidence: 0.98,
-    last_verified: '2026-11-16',
-    freshness_days: 90,
-    memory_class: 'procedural',
-    areas: ['Dirección'],
-  }
+  const perfil = NOTA_PERFIL
   const lista = todas.filter((n) => paso >= (desde[n.ruta] ?? 99))
   return a.perfil ? [perfil, ...lista] : lista
 }

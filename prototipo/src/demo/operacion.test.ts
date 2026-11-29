@@ -13,7 +13,7 @@ describe('de la demo guiada a la operación diaria', () => {
     expect(e.hoja.empresa).toBe('Vela Industrial')
     expect(e.hoja.hoy).toBe(HOY)
     expect(saldoAl(e.hoja, HOY)).toBe(28400)
-    expect(e.notas).toHaveLength(5)
+    expect(e.notas).toHaveLength(6)
     expect(e.hoja.programados.some((p) => p.id === 'OPS-L2')).toBe(true)
     expect(e.chat.at(-1)!.texto).toContain('Listo el onboarding')
     const cambios = e.chat.flatMap((m) => m.cambios ?? []).filter((c) => c.etiqueta === 'Cierre del 30 nov')
@@ -22,7 +22,7 @@ describe('de la demo guiada a la operación diaria', () => {
   it('sin cobro ni decisión, la conversación solo trae el briefing', () => {
     const e = empresaDesdeDemo(ESTADO_INICIAL)
     expect(e.chat.filter((m) => m.de === 'Tú')).toHaveLength(0)
-    expect(e.notas).toHaveLength(4)
+    expect(e.notas).toHaveLength(5)
   })
   it('no celebra de nuevo los niveles que ya cumple y sigue operando', () => {
     const e = empresaDesdeDemo(completo)
