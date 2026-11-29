@@ -4,6 +4,7 @@ import { PanelBoveda } from '../components/Boveda'
 import { cx } from '../components/ui'
 import { ir } from '../lib/ruta'
 import { useDemo } from './contexto'
+import { irAOperacion } from './operacion'
 
 export const PASOS = ['Entrevista', 'Permisos', 'Día 1', 'Cobro', 'Coach']
 
@@ -40,6 +41,14 @@ export function DemoShell({ paso, children }: { paso: number | 'hoja'; children:
                 </button>
               )
             })}
+            <button
+              onClick={() => irAOperacion(estado, hoja.colchon)}
+              title="Pasar a la operación diaria con lo construido en el onboarding"
+              className={cx('flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] transition-colors', estado.decisionGuardada ? 'border border-moss text-moss-hover hover:bg-moss-wash' : 'text-ink-soft hover:bg-cream-100')}
+            >
+              <span className="font-mono text-[11px] text-ink-faint">6</span>
+              Operación
+            </button>
           </nav>
           <div className="ml-auto flex items-center gap-2 md:ml-0">
             <button onClick={() => ir('/demo/hoja')} className={cx('inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-[13px]', paso === 'hoja' ? 'border-moss bg-moss-wash text-moss-hover' : 'border-cream-300 bg-white text-ink hover:border-moss')}>

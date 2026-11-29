@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
-import { ArrowLeft, Archive, CheckCircle, Wrench } from '@phosphor-icons/react'
+import { ArrowLeft, ArrowRight, Archive, CheckCircle, Wrench } from '@phosphor-icons/react'
 import { Avatar, Badge, Boton, Eyebrow, Mensaje, SignalDot, Tarjeta, cx } from '../components/ui'
 import { proyectar } from '../engine/caja'
 import { useDemo } from '../demo/contexto'
 import { PERIODOS_DEMO, hojaEscenarioA, hojaEscenarioB } from '../demo/datos'
 import { DemoShell, Encabezado } from '../demo/Shell'
+import { irAOperacion } from '../demo/operacion'
 import { usd } from '../lib/dinero'
 import { ir } from '../lib/ruta'
 
@@ -104,6 +105,16 @@ export function Pantalla5() {
               </Boton>
               <Boton variante="secundario" onClick={() => ir('/vision')}>
                 Hacia dónde va
+              </Boton>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-4 rounded-xl border-2 border-moss bg-moss-wash/50 p-4" data-testid="ir-operacion">
+              <Avatar nombre="Reishi" size={44} />
+              <div className="min-w-0 flex-1">
+                <p className="font-display text-[17px] font-semibold text-ink">Onboarding completo. Ahora empieza el día a día.</p>
+                <p className="text-[13.5px] text-ink-soft">Vela Industrial entra a su tablero de operación con todo lo que construimos: la hoja de caja, la bóveda, el cobro en trámite y la decisión de planta. Desde ahí le cuentas a Reishi lo que pasa cada día.</p>
+              </div>
+              <Boton onClick={() => irAOperacion(estado, hoja.colchon)} icono={<ArrowRight size={16} />}>
+                Empezar la operación diaria
               </Boton>
             </div>
           </div>

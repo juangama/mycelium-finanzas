@@ -652,3 +652,17 @@ describe('cargar y guardar', () => {
     expect(cargar()).toBeNull()
   })
 })
+
+describe('interpretarFrase con la palabra de tiempo al inicio', () => {
+  it('"Hoy entró el pago de Grupo Almena, 11.600" es un ingreso real de hoy', () => {
+    const i = interpretarFrase('Hoy entró el pago de Grupo Almena, 11.600', '2026-11-16')!
+    expect(i).toMatchObject({ tipo: 'cobro', real: true, monto: 11600, fecha: '2026-11-16' })
+    expect(i.concepto).toContain('Grupo Almena')
+  })
+  it('"Ayer pagué la luz 180" es un egreso real de ayer', () => {
+    expect(interpretarFrase('Ayer pagué la luz 180', '2026-11-16')).toMatchObject({ tipo: 'pago', real: true, monto: 180, fecha: '2026-11-15' })
+  })
+  it('"Me llegó la transferencia de Café Central por 950"', () => {
+    expect(interpretarFrase('llegó la transferencia de Café Central por 950', '2026-11-16')).toMatchObject({ tipo: 'cobro', real: true, monto: 950 })
+  })
+})

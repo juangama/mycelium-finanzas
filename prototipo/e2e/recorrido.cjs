@@ -112,13 +112,15 @@ const ok = (nombre, cond, detalle = '') => res.push({ nombre, ok: !!cond, detall
   ok('Tablero: camino al 17% y nivel 2', (await p.textContent('[data-testid=tu-camino]')).includes('Nivel 2 de 6'))
   ok('Tablero: ideas claras', (await p.locator('[data-testid=ideas] li').count()) >= 3)
   await p.fill('#diario', 'Hoy me pagó Café Central 950, pagué la luz 180 y Hotel Brisa me debe 600 para el viernes. Tengo en el banco 10.300')
-  await p.click('text=Contarle a Reishi')
+  await p.keyboard.press('Enter')
   await p.waitForTimeout(400)
   const prop = await p.textContent('[data-testid=propuesta-diario]')
   ok('Diario: propone movimientos, cobro y saldo', prop.includes('Entró $950') && prop.includes('Salió $180') && prop.includes('$600') && prop.includes('$10,300'), prop)
-  await p.click('text=Guardar en mi hoja')
+  await p.click('text=Sí, anótalo')
   await p.waitForTimeout(300)
-  ok('Diario: cuadra con el banco', (await p.textContent('[data-testid=ultimo-mensaje]')).includes('$10,300'))
+  ok('Diario: cuadra con el banco', (await p.textContent('[data-testid=chat]')).includes('$10,300'))
+  ok('Chat: tarjeta de cambios de números', (await p.locator('[data-testid=cambios]').count()) >= 1)
+  ok('Chat: el pulso muestra el saldo', (await p.textContent('[data-testid=pulso]')).includes('$10,300'))
   for (let i = 0; i < 4; i++) {
     await p.click('[data-testid=pasar-dia]')
     await p.waitForTimeout(150)
@@ -134,6 +136,13 @@ const ok = (nombre, cond, detalle = '') => res.push({ nombre, ok: !!cond, detall
   await p.waitForTimeout(400)
   ok('Persistencia: la empresa sigue tras recargar', (await texto()).includes('Panadería La Espiga'))
   await reglas('Tablero')
+
+  // De la demo guiada a la operación diaria
+  await p.goto(BASE + '#/demo/5')
+  await p.waitForTimeout(300)
+  await p.click('text=Empezar la operación diaria')
+  await p.waitForTimeout(500)
+  ok('Demo → operación: abre el tablero de Vela Industrial', p.url().endsWith('#/empresa') && (await texto()).includes('Vela Industrial') && (await p.textContent('[data-testid=chat]')).includes('Listo el onboarding'))
 
   // Visión
   await p.goto(BASE + '#/vision')
