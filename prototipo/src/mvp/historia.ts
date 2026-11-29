@@ -358,3 +358,23 @@ export function empresaDesdeHistoria(p: PerfilHistoria, hoy: string, texto: stri
   )
   return e
 }
+
+/** Suma a un perfil ya entendido lo que la persona agrega después ("se me olvidó…"). Lo nuevo no borra lo anterior. */
+export function sumarPerfil(a: PerfilHistoria, b: PerfilHistoria): { perfil: PerfilHistoria; agregados: number } {
+  const agregados = b.ingresos.length + b.gastos.length + b.porCobrar.length + b.porPagar.length + (b.saldoHoy !== null ? 1 : 0) + (b.colchon !== null ? 1 : 0) + (b.ventasMensuales !== null ? 1 : 0)
+  return {
+    agregados,
+    perfil: {
+      ...a,
+      empresa: a.empresa || b.empresa,
+      giro: a.giro || b.giro,
+      saldoHoy: b.saldoHoy ?? a.saldoHoy,
+      colchon: b.colchon ?? a.colchon,
+      ventasMensuales: b.ventasMensuales ?? a.ventasMensuales,
+      ingresos: [...a.ingresos, ...b.ingresos],
+      gastos: [...a.gastos, ...b.gastos],
+      porCobrar: [...a.porCobrar, ...b.porCobrar],
+      porPagar: [...a.porPagar, ...b.porPagar],
+    },
+  }
+}

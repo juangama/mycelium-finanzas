@@ -10,7 +10,7 @@ import { CajaVoz } from './CajaVoz'
 import { TableroChat } from './Conversacion'
 import { avisarNivel } from './camino'
 import { Campo, FormularioPorForma, claseInput } from './Formularios'
-import { GUIA_HISTORIA, HISTORIA_EJEMPLO, empresaDesdeHistoria, interpretarHistoriaReglas, normalizarPerfil, promptHistoria, type PerfilHistoria } from './historia'
+import { GUIA_HISTORIA, HISTORIA_EJEMPLO, empresaDesdeHistoria, interpretarHistoriaReglas, normalizarPerfil, promptHistoria, sumarPerfil, type PerfilHistoria } from './historia'
 import { aplicarInterpretacion, cargar, crearEmpresa, guardar, interpretarFrase, preguntasDelDia, type Empresa, type FormaPregunta } from './logica'
 
 type Etapa = { paso: 'historia' } | { paso: 'revision'; perfil: PerfilHistoria; texto: string; aviso: string } | { paso: 'formulario' }
@@ -150,9 +150,40 @@ function Revision({ perfil, texto, aviso, onVolver, onCrear }: { perfil: PerfilH
     if (n === null) return
     setP((x) => ({ ...x, [k]: x[k].map((it, j) => (j === i ? { ...it, monto: n } : it)) }))
   }
+  const [extra, setExtra] = useState('')
+  const [leyendo, setLeyendo] = useState(false)
+  const [avisoExtra, setAvisoExtra] = useState('')
+  const [textoTotal, setTextoTotal] = useState(texto)
+  const agregar = async () => {
+    const t = extra.trim()
+    if (!t) return
+    setLeyendo(true)
+    let nuevo: PerfilHistoria | null = null
+    const sample = await capacidad('sample')
+    if (sample) {
+      try {
+        nuevo = normalizarPerfil(await sample.json(promptHistoria(t, hoyIso()), { modelTier: 'default', effort: 'low' }), 'claude')
+      } catch {
+        nuevo = null
+      }
+    }
+    // Sin IA, «internet, 120 al mes» se lee como «internet de 120 al mes».
+    if (!nuevo) nuevo = interpretarHistoriaReglas(t.replace(/,\s+(?=\$?\d)/g, ' de '), hoyIso())
+    const { perfil: suma, agregados } = sumarPerfil(p, nuevo)
+    setLeyendo(false)
+    if (!agregados) {
+      setAvisoExtra('No encontré un monto en eso. Prueba con algo como «Pagamos internet de 120 al mes» o «Café Sol nos debe 800 para el 10 de diciembre».')
+      return
+    }
+    setP(suma)
+    if (nuevo.saldoHoy !== null) setSaldo(String(nuevo.saldoHoy))
+    setTextoTotal((x) => `${x}\n${t}`)
+    setExtra('')
+    setAvisoExtra(`Listo, agregué ${agregados === 1 ? '1 dato' : `${agregados} datos`}. Revísalos arriba.`)
+  }
   const crear = () => {
     const s = leerMonto(saldo)
-    onCrear(empresaDesdeHistoria({ ...p, saldoHoy: s }, hoyIso(), texto))
+    onCrear(empresaDesdeHistoria({ ...p, saldoHoy: s }, hoyIso(), textoTotal))
   }
   const Lista = ({ titulo, k, items }: { titulo: string; k: 'ingresos' | 'gastos' | 'porCobrar' | 'porPagar'; items: { nombre: string; monto: number; detalle: string }[] }) =>
     items.length ? (
@@ -210,6 +241,19 @@ function Revision({ perfil, texto, aviso, onVolver, onCrear }: { perfil: PerfilH
             </ul>
           </Tarjeta>
         )}
+        <Tarjeta className="bg-white" data-testid="agregar-mas">
+          <Eyebrow tono="faint">¿Se me pasó algo? Agrégalo aquí</Eyebrow>
+          <p className="mt-1 text-[13.5px] text-ink-soft">Cuéntamelo con tus palabras, por voz o por texto: un cliente, un gasto, una factura que te deben o una que debes.</p>
+          <div className="mt-3">
+            <CajaVoz id="agregar-historia" filas={2} valor={extra} onCambio={setExtra} onEnter={agregar} placeholder="Ej.: También pagamos internet, 120 al mes. Café Sol nos debe 800 para el 10 de diciembre." />
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <Boton variante="secundario" onClick={agregar} disabled={!extra.trim() || leyendo} data-testid="agregar-dato" icono={<ArrowRight size={16} />}>
+              {leyendo ? 'Leyendo…' : 'Agregar'}
+            </Boton>
+            {avisoExtra && <p className="text-[13px] text-ink-soft" role="status">{avisoExtra}</p>}
+          </div>
+        </Tarjeta>
         <div className="flex flex-wrap gap-3 pt-1">
           <Boton onClick={crear} icono={<ArrowRight size={16} />}>
             Crear mi flujo de caja
