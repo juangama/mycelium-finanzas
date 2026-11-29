@@ -282,17 +282,26 @@ describe('lineasPendientes', () => {
   it('periódico: una línea por ocurrencia desde hoy con id único', () => {
     const h = hoja({ programados: [prog('2026-10-10', 100, { id: 'ARR', periodicidad: 'mensual' })] })
     const l = lineasPendientes(h, '2027-01-31')
-    expect(l.map((x) => x.fecha)).toEqual(['2026-12-10', '2027-01-11'])
-    expect(new Set(l.map((x) => x.id)).size).toBe(2)
+    // La ocurrencia del 10 nov (6 días antes de hoy, sin pagar) sigue pendiente y se proyecta a hoy.
+    expect(l.map((x) => x.fecha)).toEqual(['2026-11-16', '2026-12-10', '2027-01-11'])
+    expect(new Set(l.map((x) => x.id)).size).toBe(3)
     expect(l.every((x) => x.id.startsWith('ARR#'))).toBe(true)
   })
   it('periódico marcado pagado no genera ocurrencias', () => {
     const h = hoja({ programados: [prog('2026-11-20', 100, { periodicidad: 'quincenal', pagado: true })] })
     expect(lineasPendientes(h, '2026-12-31')).toEqual([])
   })
-  // Diseño: los periódicos se proyectan de hoy en adelante; la ocurrencia pasada se da por atendida.
-  it('periódico: la ocurrencia pasada no se proyecta, la siguiente sí', () => {
+  // Diseño: una ocurrencia periódica de los últimos 7 días sin pagar sigue pendiente (a hoy); una más vieja se da por atendida.
+  it('periódico: la ocurrencia reciente sin pagar se proyecta a hoy', () => {
     const h = hoja({ programados: [prog('2026-11-13', 100, { periodicidad: 'mensual' })] }) // vie 13 nov
+    expect(lineasPendientes(h, '2026-12-31').map((x) => x.fecha)).toEqual(['2026-11-16', '2026-12-14'])
+  })
+  it('periódico: la ocurrencia de hace más de 7 días ya no se proyecta', () => {
+    const h = hoja({ programados: [prog('2026-11-05', 100, { periodicidad: 'mensual' })] })
+    expect(lineasPendientes(h, '2026-12-31').map((x) => x.fecha)).toEqual(['2026-12-07'])
+  })
+  it('periódico: la ocurrencia ya pagada no vuelve', () => {
+    const h = hoja({ programados: [prog('2026-11-13', 100, { periodicidad: 'mensual', pagadas: ['2026-11-13'] })] })
     expect(lineasPendientes(h, '2026-12-31').map((x) => x.fecha)).toEqual(['2026-12-14'])
   })
   it('por cobrar vencido se proyecta a hoy; sin fecha esperada no entra', () => {

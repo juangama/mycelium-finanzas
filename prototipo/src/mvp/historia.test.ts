@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { proyectar, saldoAl, semanasDesdeHoy } from '../engine/caja'
-import { HISTORIA_EJEMPLO, empresaDesdeHistoria, interpretarHistoriaReglas, leerMontoHablado, normalizarPerfil } from './historia'
+import { HISTORIA_EJEMPLO, empresaDesdeHistoria, interpretarHistoriaReglas, leerMontoHablado, normalizarPerfil , sumarPerfil } from './historia'
 
 const HOY = '2026-11-28'
 
@@ -63,5 +63,18 @@ describe('normalizarPerfil', () => {
     expect(p.saldoHoy).toBe(12000)
     expect(p.ingresos).toEqual([{ nombre: 'Y', monto: 500, frecuencia: 'mensual', dia: null, plazoDias: null }])
     expect(p.gastos).toEqual([])
+  })
+})
+
+describe('sumarPerfil', () => {
+  it('agrega lo nuevo sin borrar lo anterior', () => {
+    const a = interpretarHistoriaReglas(HISTORIA_EJEMPLO, '2026-11-16')
+    const b = interpretarHistoriaReglas('Pagamos internet de 120 al mes. Café Sol nos debe 800 para el 10 de diciembre.', '2026-11-16')
+    const { perfil, agregados } = sumarPerfil(a, b)
+    expect(agregados).toBeGreaterThan(0)
+    expect(perfil.gastos.length).toBe(a.gastos.length + 1)
+    expect(perfil.porCobrar.length).toBe(a.porCobrar.length + 1)
+    expect(perfil.empresa).toBe(a.empresa)
+    expect(perfil.saldoHoy).toBe(a.saldoHoy)
   })
 })

@@ -3,7 +3,7 @@ import { cx } from '../components/ui'
 import { useVoz } from '../ia/voz'
 
 /** Campo de texto grande con micrófono: lo dictado se agrega al texto. */
-export function CajaVoz({ valor, onCambio, placeholder, filas = 6, id, grande }: { valor: string; onCambio: (f: (prev: string) => string) => void; placeholder: string; filas?: number; id: string; grande?: boolean }) {
+export function CajaVoz({ valor, onCambio, placeholder, filas = 6, id, grande, onEnter }: { valor: string; onCambio: (f: (prev: string) => string) => void; placeholder: string; filas?: number; id: string; grande?: boolean; onEnter?: () => void }) {
   const voz = useVoz((t) => onCambio((prev) => (prev ? prev + t : t.trimStart())))
   return (
     <div className="space-y-2">
@@ -15,6 +15,12 @@ export function CajaVoz({ valor, onCambio, placeholder, filas = 6, id, grande }:
           id={id}
           value={valor}
           onChange={(e) => onCambio(() => e.target.value)}
+          onKeyDown={(e) => {
+            if (onEnter && e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault()
+              onEnter()
+            }
+          }}
           rows={filas}
           placeholder={placeholder}
           className={cx('block w-full resize-y rounded-2xl bg-transparent px-4 pb-14 pt-3 text-ink placeholder:text-ink-faint focus:outline-none', grande ? 'text-[16px] leading-relaxed' : 'text-[14.5px] leading-relaxed')}

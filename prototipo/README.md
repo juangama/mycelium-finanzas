@@ -42,7 +42,7 @@ El repositorio incluye `vercel.json` en la raíz. En Vercel: *Add New Project*, 
 | `src/engine/hoja.ts` | Construye las pestañas de la hoja (las mismas tablas alimentan la pantalla y el `.xlsx`). |
 | `src/engine/boveda.ts` | Notas tipadas y su Markdown con frontmatter. |
 | `src/demo/` | Dataset de Vela Industrial y estado de la demo guiada. |
-| `src/mvp/` | Modo Crea tu empresa: ritual diario, frase rápida, lectura de extractos, conciliación y alertas. |
+| `src/mvp/` | Modo Cuéntame tu empresa: historia por voz, diario, extractos en PDF, CSV o texto pegado, conciliación, ideas claras y camino de 6 niveles. |
 | `src/screens/` | Pantallas de la demo. |
 
 La especificación completa está en [`../SPEC.md`](../SPEC.md).

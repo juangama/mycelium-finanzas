@@ -35,6 +35,7 @@ Reglas de trabajo en `AGENTS.md`. Roles (28 nov): Juan = Product Lead y aprueba;
 | C3 | Construir el prototipo navegable en `prototipo/` (demo guiada + modo MVP con hoja de caja) | SPEC.md | En revisión (falta publicar en Vercel: J7) |
 | C4 | README pensado para el jurado | C3 | Hecho (`prototipo/README.md`) |
 | C5 | Mantener sincronizado el documento de claude.ai | — | Continua |
+| C6 | Subir extracto bancario en PDF o CSV (lector en el navegador, sin servidor) | Aprobado por Juan, 29 nov | En revisión |
 
 ## Gemini
 

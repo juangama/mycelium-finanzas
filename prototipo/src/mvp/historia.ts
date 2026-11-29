@@ -41,7 +41,7 @@ export interface PerfilHistoria {
   faltantes: string[]
   resumen: string
   /** 'claude' si lo interpretó Claude; 'reglas' si fue el respaldo sin IA. */
-  origen: 'claude' | 'reglas'
+  origen: 'claude' | 'reglas' | 'entrevista'
 }
 
 export const CATEGORIAS_GASTO = ['Compras a proveedores', 'Nómina', 'Arriendo y servicios', 'Transporte y fletes', 'Impuestos y retenciones', 'Pago de préstamos', 'Bancarios y comisiones', 'Honorarios y servicios', 'Mantenimiento y reparaciones', 'Retiros del socio', 'Otros egresos']
@@ -164,7 +164,70 @@ function montosDe(s: string): number[] {
   const out: number[] = []
   for (const m of limpio.matchAll(MONTO)) {
     const v = leerMontoHablado(m[1].trim().replace(/[.,]+$/, ''))
+    const despues = limpio.slice((m.index ?? 0) + m[0].length)
+    if (v !== null && v < 100 && /^\s*[a-záéíóúñ]/i.test(despues) && !UNIDAD.test(despues)) continue
     if (v !== null && v > 0) out.push(v)
+  }
+  return out
+}
+
+/** Lo que puede seguir a un monto sin que deje de ser monto: "120 al mes", "50 dólares", "80 cada semana". */
+const UNIDAD = /^\s*(?:k\b|mil|mill|d[oó]lar|usd|al\b|a la\b|a\b|por\b|cada\b|el\b|los\b|la\b|de\b|en\b|y\b|semanal|mensual|quincenal|diario)/i
+
+/** Partes de una respuesta: separa por comas, puntos, líneas y "y" antes de otro concepto con monto. */
+function partes(texto: string): string[] {
+  return texto
+    .split(/[,;\n…]|\.(?:\s|$)|\s+y\s+(?=[^\d]{2,40}\$?\d)/i)
+    .map((x) => x.trim())
+    .filter(Boolean)
+}
+
+const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+
+export function primerMonto(texto: string): number | null {
+  return montosDe(texto)[0] ?? null
+}
+
+/** Ventas al mes a partir de una respuesta corta ("unos 9 mil al mes", "2 mil por semana"). */
+export function leerVentas(texto: string): number | null {
+  const v = primerMonto(texto)
+  if (v === null) return null
+  const f = frecuenciaDe(texto, 'mensual')
+  return f === 'semanal' ? Math.round(v * 4.33) : f === 'quincenal' ? v * 2 : v
+}
+
+/** Pagos fijos dichos de corrido: "nómina 4.200 cada quincena, arriendo 1.500 el 5, repuestos 900 a la semana". */
+export function leerPagos(texto: string): GastoHistoria[] {
+  const out: GastoHistoria[] = []
+  for (const c of partes(texto)) {
+    const monto = primerMonto(c)
+    if (monto === null) continue
+    const regla = GASTOS.find(([r]) => r.test(c))
+    const libre = c
+      .replace(/\$?\d[\d.,]*\s*(?:k|mil|millones)?.*$/i, '')
+      .replace(/^(?:y\s+)?(?:tambi[eé]n\s+)?(?:pagamos|pago|gastamos|gasto|compramos|el|la|los|las|un|una)\s+/i, '')
+      .replace(/\s+(?:de|del|es de|son|por|que es)$/i, '')
+      .trim()
+    out.push({ concepto: regla ? regla[1] : mayuscula(libre || 'Otro pago'), monto, categoria: regla ? regla[2] : 'Otros egresos', frecuencia: frecuenciaDe(c, 'mensual'), dia: diaDe(c) })
+  }
+  return out
+}
+
+/** Quién te debe (o a quién le debes), dicho de corrido: "Andes 2.000 para el 20 de diciembre, Bici Club 800". */
+export function leerDeudas(texto: string, hoy: string): DeudaHistoria[] {
+  const out: DeudaHistoria[] = []
+  for (const c of partes(texto)) {
+    const monto = primerMonto(c)
+    if (monto === null) continue
+    const f = c.match(/(\d{1,2}\s+de\s+[a-záéíóú]+)/i)
+    const nombre = c
+      .replace(/\b(?:para|antes|hasta|el)\b.*$/i, '')
+      .replace(/\$?\d[\d.,]*\s*(?:k|mil|millones|d[oó]lares)?/gi, ' ')
+      .replace(/\b(?:me|nos|le|les)?\s*(?:debe|deben|debo|debemos|pagar|una factura de|factura de|unos|como)\b/gi, ' ')
+      .replace(/^\s*(?:a|al|a la|y)\s+/i, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+    out.push({ nombre: mayuscula(nombre || 'Sin nombre'), monto, fecha: f ? leerFecha(f[1], hoy) : null })
   }
   return out
 }
@@ -182,10 +245,10 @@ function diaDe(s: string): number | null {
 }
 
 const GASTOS: [RegExp, string, string][] = [
-  [/arriendo|alquiler|renta\b|local/i, 'Arriendo', 'Arriendo y servicios'],
+  [/arriendo|alquiler|renta\b/i, 'Arriendo', 'Arriendo y servicios'],
   [/n[oó]mina|sueldos?|salarios?|empleados/i, 'Nómina', 'Nómina'],
   [/proveedor/i, 'Proveedores', 'Compras a proveedores'],
-  [/materia prima|insumos|mercanc[ií]a|harina/i, 'Insumos', 'Compras a proveedores'],
+  [/materia prima|insumos|mercanc[ií]a|harina|repuestos|materiales|piezas/i, 'Insumos', 'Compras a proveedores'],
   [/\bluz\b|energ[ií]a|agua|internet|servicios p[uú]blicos|tel[eé]fono/i, 'Servicios', 'Arriendo y servicios'],
   [/pr[eé]stamo|cr[eé]dito|cuota/i, 'Préstamo', 'Pago de préstamos'],
   [/impuesto/i, 'Impuestos', 'Impuestos y retenciones'],
@@ -198,7 +261,7 @@ export function interpretarHistoriaReglas(texto: string, hoy: string): PerfilHis
   const p: PerfilHistoria = { empresa: '', giro: '', saldoHoy: null, colchon: null, ventasMensuales: null, ingresos: [], gastos: [], porCobrar: [], porPagar: [], faltantes: [], resumen: '', origen: 'reglas' }
   const oraciones = texto
     .replace(/\s+/g, ' ')
-    .split(/(?<=[.;!?])\s+|\n+/)
+    .split(/(?<=[.;!?…])\s+|\n+|,?\s+y\s+(?=(?:le\s+deb|deb[eo]mos\b|debo\b|[A-ZÁÉÍÓÚÑ][^\s,]*(?:\s+[A-ZÁÉÍÓÚÑ][^\s,]*)*\s+(?:nos|me)\s+debe))/)
     .map((x) => x.trim())
     .filter(Boolean)
   for (const o of oraciones) {
@@ -211,7 +274,7 @@ export function interpretarHistoriaReglas(texto: string, hoy: string): PerfilHis
       continue
     }
     // Giro
-    const mg = o.match(/(?:nos dedicamos a|me dedico a|hacemos|fabricamos|ofrecemos|producimos|somos una? )\s*([^.]{3,100})/i)
+    const mg = o.match(/(?:nos dedicamos a|me dedico a|hacemos|fabricamos|ofrecemos|producimos|reparamos|distribuimos|importamos|somos una? )\s*([^.]{3,100})/i)
     if (mg && !p.giro && !montos.length) {
       p.giro = mg[1].replace(/[.;]$/, '').trim()
       continue
@@ -231,6 +294,12 @@ export function interpretarHistoriaReglas(texto: string, hoy: string): PerfilHis
     if (md && montos.length) {
       const f = o.match(/(\d{1,2}\s+de\s+[a-záéíóú]+)/i)
       p.porCobrar.push({ nombre: md[1].replace(/[.,;]+$/, ''), monto: montos[0], fecha: f ? leerFecha(f[1], hoy) : null })
+      continue
+    }
+    const mdeb = o.match(/deb(?:o|emos)\s+(?:unos\s+|como\s+)?\$?\d[\d.,]*\s*(?:mil|k)?\s+a(?:l|\s+la|\s+los)?\s+(.+?)(?=\s+(?:para|antes|el|que|hasta)\b|[.,;]|$)/i)
+    if (mdeb && montos.length) {
+      const f = o.match(/(\d{1,2}\s+de\s+[a-záéíóú]+)/i)
+      p.porPagar.push({ nombre: mayuscula(mdeb[1].trim()), monto: montos[0], fecha: f ? leerFecha(f[1], hoy) : null })
       continue
     }
     const mpp = o.match(/(?:le )?debemos\s+(?:a\s+)?([^\d,]{2,40}?)\s+(?:unos|una|un)?/i)
@@ -357,4 +426,24 @@ export function empresaDesdeHistoria(p: PerfilHistoria, hoy: string, texto: stri
     `${p.resumen || resumenPerfil(p)} Con eso armé tu flujo de caja proyectado desde hoy, ${conDia(hoy)}. Lo que me contaste queda como estimado; cada día que me cuentes qué pasó con la plata, lo cambio por lo real.`,
   )
   return e
+}
+
+/** Suma a un perfil ya entendido lo que la persona agrega después ("se me olvidó…"). Lo nuevo no borra lo anterior. */
+export function sumarPerfil(a: PerfilHistoria, b: PerfilHistoria): { perfil: PerfilHistoria; agregados: number } {
+  const agregados = b.ingresos.length + b.gastos.length + b.porCobrar.length + b.porPagar.length + (b.saldoHoy !== null ? 1 : 0) + (b.colchon !== null ? 1 : 0) + (b.ventasMensuales !== null ? 1 : 0)
+  return {
+    agregados,
+    perfil: {
+      ...a,
+      empresa: a.empresa || b.empresa,
+      giro: a.giro || b.giro,
+      saldoHoy: b.saldoHoy ?? a.saldoHoy,
+      colchon: b.colchon ?? a.colchon,
+      ventasMensuales: b.ventasMensuales ?? a.ventasMensuales,
+      ingresos: [...a.ingresos, ...b.ingresos],
+      gastos: [...a.gastos, ...b.gastos],
+      porCobrar: [...a.porCobrar, ...b.porCobrar],
+      porPagar: [...a.porPagar, ...b.porPagar],
+    },
+  }
 }

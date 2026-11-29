@@ -46,7 +46,7 @@ export function niveles(e: Empresa): Nivel[] {
       queHaces: 'Dos minutos al día: «Cuéntame tu día».',
       queGanas: 'Lo estimado se vuelve real e Ideas claras confiables.',
       avance: Math.min(1, dias / 5),
-      detalle: `${dias} de 5 días con movimientos reales (${reales} movimientos).`,
+      detalle: `${dias} de 5 días con movimientos reales (${reales} ${reales === 1 ? 'movimiento' : 'movimientos'}).`,
     },
     {
       n: 3,
@@ -108,7 +108,7 @@ export function avisarNivel(e0: Empresa): Empresa {
   const logrado = ns.filter((x) => x.avance >= 1).pop()!
   const sig = nivelActual(ns)
   e.nivelAvisado = completos
-  decir(e, 'Reishi', `Llegaste al nivel ${logrado.n}, «${logrado.nombre}». Ahora ganas esto: ${logrado.queGanas} ${sig.avance < 1 ? `Siguiente paso: ${sig.queHaces.charAt(0).toLowerCase()}${sig.queHaces.slice(1)}` : ''}`.trim())
+  decir(e, 'Reishi', `Completaste el nivel ${logrado.n}, «${logrado.nombre}». Ahora ganas esto: ${logrado.queGanas} ${sig.avance < 1 ? `Siguiente paso: ${sig.queHaces.charAt(0).toLowerCase()}${sig.queHaces.slice(1)}` : ''}`.trim())
   return e
 }
 

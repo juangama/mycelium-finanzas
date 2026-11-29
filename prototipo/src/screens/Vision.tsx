@@ -107,7 +107,7 @@ export function Vision() {
           <Boton onClick={() => ir('/empresa')} icono={<ArrowRight size={16} />}>
             Empezar por el nivel 1: contar mi empresa
           </Boton>
-          <Boton variante="secundario" onClick={() => ir('/demo/1')} icono={<ArrowLeft size={16} />}>
+          <Boton variante="secundario" onClick={() => ir('/demo')} icono={<ArrowLeft size={16} />}>
             Ver la demo guiada
           </Boton>
         </div>

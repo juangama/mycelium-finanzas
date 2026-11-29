@@ -25,7 +25,7 @@ const ok = (nombre, cond, detalle = '') => res.push({ nombre, ok: !!cond, detall
   await reglas('Inicio')
 
   // Demo guiada
-  await p.click('text=Ver la demo guiada')
+  await p.goto(BASE + '#/demo/1')
   await p.waitForTimeout(300)
   ok('P1: confianza inicial 85%', (await texto()).includes('CONFIANZA 85%'))
   for (let i = 0; i < 3; i++) {
@@ -101,6 +101,18 @@ const ok = (nombre, cond, detalle = '') => res.push({ nombre, ok: !!cond, detall
   await p.evaluate(() => localStorage.clear())
   await p.reload()
   await p.waitForTimeout(300)
+  await reglas('Entrevista')
+  const resp = async (t) => { await p.fill('#respuesta', t); await p.click('[data-testid=responder]'); await p.waitForTimeout(150) }
+  await resp('Taller Rueda, reparamos bicicletas'); await resp('3.800'); await resp('unos 9 mil al mes')
+  await resp('nómina de 3 mecánicos 4.200 cada quincena, arriendo 1.500 el 5, repuestos 900 a la semana')
+  await resp('Bici Andes me debe 2.000 para el 20 de diciembre')
+  const vivo = (await p.textContent('[data-testid=caja-en-vivo]')).replace(/\s+/g, ' ')
+  ok('Entrevista: 5 respuestas arman la caja en vivo', vivo.includes('$3,800') && vivo.includes('$9,000') && vivo.includes('$2,000') && vivo.includes('$13,797'))
+  await p.click('[data-testid=terminar-entrevista]'); await p.waitForTimeout(300)
+  const rev0 = await texto()
+  ok('Entrevista → Esto entendí con nómina y repuestos', rev0.includes('Taller Rueda') && rev0.includes('Nómina') && rev0.includes('Insumos'))
+  await p.click('text=Empezar de nuevo'); await p.waitForTimeout(200)
+  await p.click('text=Contártelo todo de una vez'); await p.waitForTimeout(200)
   await reglas('Historia')
   await p.click('text=Usar una historia de ejemplo')
   await p.click('text=Armar mi flujo de caja')
@@ -112,13 +124,15 @@ const ok = (nombre, cond, detalle = '') => res.push({ nombre, ok: !!cond, detall
   ok('Tablero: camino al 17% y nivel 2', (await p.textContent('[data-testid=tu-camino]')).includes('Nivel 2 de 6'))
   ok('Tablero: ideas claras', (await p.locator('[data-testid=ideas] li').count()) >= 3)
   await p.fill('#diario', 'Hoy me pagó Café Central 950, pagué la luz 180 y Hotel Brisa me debe 600 para el viernes. Tengo en el banco 10.300')
-  await p.click('text=Contarle a Reishi')
+  await p.keyboard.press('Enter')
   await p.waitForTimeout(400)
   const prop = await p.textContent('[data-testid=propuesta-diario]')
   ok('Diario: propone movimientos, cobro y saldo', prop.includes('Entró $950') && prop.includes('Salió $180') && prop.includes('$600') && prop.includes('$10,300'), prop)
-  await p.click('text=Guardar en mi hoja')
+  await p.click('text=Sí, anótalo')
   await p.waitForTimeout(300)
-  ok('Diario: cuadra con el banco', (await p.textContent('[data-testid=ultimo-mensaje]')).includes('$10,300'))
+  ok('Diario: cuadra con el banco', (await p.textContent('[data-testid=chat]')).includes('$10,300'))
+  ok('Chat: tarjeta de cambios de números', (await p.locator('[data-testid=cambios]').count()) >= 1)
+  ok('Chat: el pulso muestra el saldo', (await p.textContent('[data-testid=pulso]')).includes('$10,300'))
   for (let i = 0; i < 4; i++) {
     await p.click('[data-testid=pasar-dia]')
     await p.waitForTimeout(150)
@@ -135,6 +149,36 @@ const ok = (nombre, cond, detalle = '') => res.push({ nombre, ok: !!cond, detall
   ok('Persistencia: la empresa sigue tras recargar', (await texto()).includes('Panadería La Espiga'))
   await reglas('Tablero')
 
+  // Demo guiada nueva: cada fuente cambia la caja
+  await p.goto(BASE)
+  await p.evaluate(() => sessionStorage.clear())
+  await p.click('text=Ver la demo guiada')
+  await p.waitForTimeout(300)
+  const sig = async () => { await p.click('[data-testid=siguiente]'); await p.waitForTimeout(200) }
+  const env = async () => { await p.click('[data-testid=enviar-a-reishi]'); await p.waitForTimeout(250) }
+  const caja = async () => (await p.textContent('[data-testid=construye]')).replace(/\s+/g, ' ')
+  ok('Recorrido: arranca en cero, sin hoja', (await caja()).includes('Aún sin datos') && (await p.$$('[data-testid=llegada]')).length === 0)
+  ok('Recorrido: no avanza sin que Martín comparta', await p.isDisabled('[data-testid=siguiente]'))
+  await env(); await sig(); await sig()
+  ok('Recorrido: antes del extracto sigue en cero', (await caja()).includes('Aún sin datos'))
+  await env()
+  ok('Recorrido: el extracto crea la hoja con $28,400', (await caja()).includes('$28,400'))
+  await sig(); await env()
+  ok('Recorrido: solo con el sistema contable, -$1,500', (await caja()).includes('-$1,500'))
+  await sig(); await env()
+  ok('Recorrido: con la promesa por correo, $10,100', (await caja()).includes('$10,100'))
+  await sig(); await env()
+  ok('Recorrido: el chat y el PDF, y la contradicción', (await p.textContent('[data-testid=fuentes]')).includes('Reishi lo está leyendo') && (await p.textContent('[data-testid=linea]')).includes('Aquí está la contradicción'))
+  await sig(); await p.click('text=Guardar en mis borradores'); await p.waitForTimeout(200)
+  ok('Recorrido: con el cobro, $24,300', (await caja()).includes('$24,300'))
+  await sig(); await env(); await p.click('[data-testid=elegir-b]'); await p.waitForTimeout(200)
+  ok('Recorrido: con la decisión, $17,500', (await caja()).includes('$17,500'))
+  await sig(); await env(); await p.click('text=Marcar en revisión con Clara'); await sig()
+  ok('Recorrido: resumen de lo construido', (await p.textContent('[data-testid=resumen]')).includes('6notas'))
+  await p.click('[data-testid=ir-operacion]')
+  await p.waitForTimeout(500)
+  ok('Recorrido → operación diaria', p.url().endsWith('#/empresa') && (await p.textContent('[data-testid=chat]')).includes('Listo el onboarding'))
+
   // Visión
   await p.goto(BASE + '#/vision')
   await p.waitForTimeout(300)
@@ -145,7 +189,7 @@ const ok = (nombre, cond, detalle = '') => res.push({ nombre, ok: !!cond, detall
   // Responsive
   for (const [w, h] of [[390, 844], [1024, 768]]) {
     const m = await b.newPage({ viewport: { width: w, height: h } })
-    for (const ruta of ['', '#/demo/1', '#/demo/2', '#/demo/3', '#/demo/4', '#/demo/5', '#/demo/hoja', '#/empresa', '#/vision']) {
+    for (const ruta of ['', '#/demo', '#/demo/1', '#/demo/2', '#/demo/3', '#/demo/4', '#/demo/5', '#/demo/hoja', '#/empresa', '#/vision']) {
       await m.goto(BASE + ruta)
       await m.waitForTimeout(250)
       const sw = await m.evaluate(() => document.documentElement.scrollWidth)

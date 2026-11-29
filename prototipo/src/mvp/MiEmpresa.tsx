@@ -1,35 +1,33 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Archive, ArrowCounterClockwise, ArrowRight, CalendarPlus, CaretDown, ChatCircleText, Check, Lightning, PaperPlaneRight, Sparkle, Trash, X } from '@phosphor-icons/react'
-import { PanelBoveda } from '../components/Boveda'
-import { HojaView } from '../components/Hoja'
-import { Avatar, Badge, Boton, Eyebrow, Kpi, SignalDot, Tarjeta, cx } from '../components/ui'
-import { proyectar, saldoAl, semanas, totalPorCobrar } from '../engine/caja'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowCounterClockwise, ArrowRight, Lightning, Plus, Sparkle, X } from '@phosphor-icons/react'
+import { Avatar, Badge, Boton, Eyebrow, SignalDot, Tarjeta, cx } from '../components/ui'
 import { Lockup } from '../demo/Shell'
 import { capacidad, mensajeError } from '../ia/claude'
 import { leerMonto, usd } from '../lib/dinero'
-import { conDia, corta, hoyIso, lunesDe, sumarDias } from '../lib/fechas'
+import { conDia, hoyIso } from '../lib/fechas'
 import { ir } from '../lib/ruta'
 import { CajaVoz } from './CajaVoz'
+import { Entrevista } from './Entrevista'
+import { TableroChat } from './Conversacion'
 import { avisarNivel } from './camino'
-import { TuCamino } from './Camino'
-import { aplicarAcciones, describirAccion, ideasClaras, interpretarDiarioReglas, normalizarAcciones, posponer, preguntasDeHoy, promptDiario, promptPregunta, type Accion } from './diario'
 import { Campo, FormularioPorForma, claseInput } from './Formularios'
-import { GUIA_HISTORIA, HISTORIA_EJEMPLO, empresaDesdeHistoria, interpretarHistoriaReglas, normalizarPerfil, promptHistoria, type PerfilHistoria } from './historia'
-import { alertas, aplicarInterpretacion, cargar, crearEmpresa, guardar, interpretarFrase, pasarDia, preguntasDelDia, type Empresa, type FormaPregunta } from './logica'
+import { CATEGORIAS_GASTO, GUIA_HISTORIA, HISTORIA_EJEMPLO, empresaDesdeHistoria, interpretarHistoriaReglas, normalizarPerfil, promptHistoria, sumarPerfil, type PerfilHistoria } from './historia'
+import { aplicarInterpretacion, cargar, crearEmpresa, guardar, interpretarFrase, preguntasDelDia, type Empresa, type FormaPregunta } from './logica'
 
-type Etapa = { paso: 'historia' } | { paso: 'revision'; perfil: PerfilHistoria; texto: string; aviso: string } | { paso: 'formulario' }
+type Etapa = { paso: 'entrevista' } | { paso: 'historia' } | { paso: 'revision'; perfil: PerfilHistoria; texto: string; aviso: string } | { paso: 'formulario' }
 
 export function MiEmpresa() {
   const [empresa, setEmpresa] = useState<Empresa | null>(() => cargar())
-  const [etapa, setEtapa] = useState<Etapa>({ paso: 'historia' })
+  const [etapa, setEtapa] = useState<Etapa>({ paso: 'entrevista' })
   useEffect(() => guardar(empresa), [empresa])
-  if (empresa) return <Tablero empresa={empresa} onCambio={(e) => setEmpresa(avisarNivel(e))} onBorrar={() => { setEmpresa(null); setEtapa({ paso: 'historia' }) }} />
-  if (etapa.paso === 'revision') return <Revision {...etapa} onVolver={() => setEtapa({ paso: 'historia' })} onCrear={setEmpresa} />
+  if (empresa) return <TableroChat empresa={empresa} onCambio={(e) => setEmpresa(avisarNivel(e))} onBorrar={() => { setEmpresa(null); setEtapa({ paso: 'entrevista' }) }} />
+  if (etapa.paso === 'revision') return <Revision {...etapa} onVolver={() => setEtapa({ paso: 'entrevista' })} onCrear={setEmpresa} />
+  if (etapa.paso === 'entrevista') return <Marco><Entrevista onListo={(perfil, texto) => setEtapa({ paso: 'revision', perfil, texto, aviso: '' })} onHistoria={() => setEtapa({ paso: 'historia' })} onFormulario={() => setEtapa({ paso: 'formulario' })} /></Marco>
   if (etapa.paso === 'formulario') return <CrearFormulario onCrear={setEmpresa} onVolver={() => setEtapa({ paso: 'historia' })} />
   return <Historia onEntendido={(perfil, texto, aviso) => setEtapa({ paso: 'revision', perfil, texto, aviso })} onFormulario={() => setEtapa({ paso: 'formulario' })} />
 }
 
-function Marco({ children, derecha }: { children: React.ReactNode; derecha?: React.ReactNode }) {
+export function Marco({ children, derecha }: { children: React.ReactNode; derecha?: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-cream-50">
       <header className="sticky top-0 z-40 border-b border-cream-200 bg-cream-50/95 backdrop-blur">
@@ -145,6 +143,109 @@ function Historia({ onEntendido, onFormulario }: { onEntendido: (p: PerfilHistor
 
 const FREC: Record<string, string> = { mensual: 'al mes', quincenal: 'cada 15 días', semanal: 'a la semana', unica: 'una vez' }
 
+type Clave = 'ingresos' | 'gastos' | 'porCobrar' | 'porPagar'
+interface FilaNueva {
+  nombre: string
+  monto: number
+  frecuencia: 'mensual' | 'quincenal' | 'semanal' | 'unica'
+  categoria: string
+  fecha: string
+}
+
+const VACIO: Record<Clave, string> = {
+  ingresos: 'Todavía no hay ingresos.',
+  gastos: 'Todavía no hay pagos.',
+  porCobrar: 'Nadie te debe por ahora.',
+  porPagar: 'No debes nada por ahora.',
+}
+
+function ListaRevision({ titulo, k, items, onQuitar, onMonto, onAgregar }: { titulo: string; k: Clave; items: { nombre: string; monto: number; detalle: string }[]; onQuitar: (k: Clave, i: number) => void; onMonto: (k: Clave, i: number, v: string) => void; onAgregar: (k: Clave, f: FilaNueva) => void }) {
+  const [abierta, setAbierta] = useState(false)
+  return (
+    <Tarjeta className="bg-white" data-testid={`lista-${k}`}>
+      <Eyebrow tono="faint">{titulo}</Eyebrow>
+      {items.length ? (
+        <ul className="mt-2 divide-y divide-cream-200">
+          {items.map((it, i) => (
+            <li key={`${it.nombre}-${i}`} className="flex flex-wrap items-center gap-2 py-2">
+              <span className="min-w-0 flex-1 text-[14.5px] text-ink">
+                {it.nombre} <span className="text-[12.5px] text-ink-faint">· {it.detalle}</span>
+              </span>
+              <input aria-label={`Monto de ${it.nombre}`} defaultValue={it.monto} onBlur={(e) => onMonto(k, i, e.target.value)} inputMode="decimal" className="w-28 rounded-md border border-cream-300 px-2 py-1 text-right text-[14px] tabular-nums focus:border-moss focus:outline-none" />
+              <button aria-label={`Quitar ${it.nombre}`} onClick={() => onQuitar(k, i)} className="rounded p-1 text-ink-faint hover:bg-cream-100 hover:text-danger">
+                <X size={14} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2 text-[13.5px] text-ink-faint">{VACIO[k]}</p>
+      )}
+      {abierta ? (
+        <NuevaFila k={k} onCancelar={() => setAbierta(false)} onListo={(f) => { onAgregar(k, f); setAbierta(false) }} />
+      ) : (
+        <button onClick={() => setAbierta(true)} data-testid={`agregar-fila-${k}`} className="mt-2 inline-flex items-center gap-1 text-[13px] font-medium text-moss-hover hover:underline">
+          <Plus size={14} /> Agregar fila
+        </button>
+      )}
+    </Tarjeta>
+  )
+}
+
+function NuevaFila({ k, onListo, onCancelar }: { k: Clave; onListo: (f: FilaNueva) => void; onCancelar: () => void }) {
+  const [nombre, setNombre] = useState('')
+  const [monto, setMonto] = useState('')
+  const [frecuencia, setFrecuencia] = useState<FilaNueva['frecuencia']>('mensual')
+  const [categoria, setCategoria] = useState(CATEGORIAS_GASTO[0])
+  const [fecha, setFecha] = useState('')
+  const m = leerMonto(monto)
+  const listo = nombre.trim() && m !== null && m > 0
+  const deuda = k === 'porCobrar' || k === 'porPagar'
+  const etiqueta = k === 'ingresos' ? 'Cliente o ingreso' : k === 'gastos' ? 'Concepto' : k === 'porCobrar' ? 'Quién te debe' : 'A quién le debes'
+  const guardar = () => listo && onListo({ nombre: nombre.trim(), monto: m!, frecuencia, categoria, fecha })
+  return (
+    <div className="mt-3 grid gap-2 rounded-lg border border-cream-200 bg-cream-50 p-3 sm:grid-cols-2" data-testid={`nueva-fila-${k}`}>
+      <Campo etiqueta={etiqueta}>
+        <input className={claseInput} value={nombre} onChange={(e) => setNombre(e.target.value)} autoFocus />
+      </Campo>
+      <Campo etiqueta="Monto (USD)">
+        <input className={claseInput} inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && guardar()} placeholder="0" />
+      </Campo>
+      {deuda ? (
+        <Campo etiqueta="Fecha en que vence (opcional)">
+          <input type="date" className={claseInput} value={fecha} onChange={(e) => setFecha(e.target.value)} />
+        </Campo>
+      ) : (
+        <Campo etiqueta="Cada cuánto">
+          <select className={claseInput} value={frecuencia} onChange={(e) => setFrecuencia(e.target.value as FilaNueva['frecuencia'])}>
+            <option value="mensual">Al mes</option>
+            <option value="quincenal">Cada 15 días</option>
+            <option value="semanal">A la semana</option>
+            <option value="unica">Una sola vez</option>
+          </select>
+        </Campo>
+      )}
+      {k === 'gastos' && (
+        <Campo etiqueta="Categoría">
+          <select className={claseInput} value={categoria} onChange={(e) => setCategoria(e.target.value)}>
+            {CATEGORIAS_GASTO.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </Campo>
+      )}
+      <div className="flex flex-wrap gap-2 sm:col-span-2">
+        <Boton onClick={guardar} disabled={!listo} data-testid={`guardar-fila-${k}`} icono={<Plus size={16} />}>
+          Agregar
+        </Boton>
+        <Boton variante="secundario" onClick={onCancelar}>
+          Cancelar
+        </Boton>
+      </div>
+    </div>
+  )
+}
+
 function Revision({ perfil, texto, aviso, onVolver, onCrear }: { perfil: PerfilHistoria; texto: string; aviso: string; onVolver: () => void; onCrear: (e: Empresa) => void }) {
   const [p, setP] = useState<PerfilHistoria>(perfil)
   const [saldo, setSaldo] = useState(perfil.saldoHoy !== null ? String(perfil.saldoHoy) : '')
@@ -154,29 +255,47 @@ function Revision({ perfil, texto, aviso, onVolver, onCrear }: { perfil: PerfilH
     if (n === null) return
     setP((x) => ({ ...x, [k]: x[k].map((it, j) => (j === i ? { ...it, monto: n } : it)) }))
   }
+  const [extra, setExtra] = useState('')
+  const [leyendo, setLeyendo] = useState(false)
+  const [avisoExtra, setAvisoExtra] = useState('')
+  const [textoTotal, setTextoTotal] = useState(texto)
+  const agregar = async () => {
+    const t = extra.trim()
+    if (!t) return
+    setLeyendo(true)
+    let nuevo: PerfilHistoria | null = null
+    const sample = await capacidad('sample')
+    if (sample) {
+      try {
+        nuevo = normalizarPerfil(await sample.json(promptHistoria(t, hoyIso()), { modelTier: 'default', effort: 'low' }), 'claude')
+      } catch {
+        nuevo = null
+      }
+    }
+    // Sin IA, «internet, 120 al mes» se lee como «internet de 120 al mes».
+    if (!nuevo) nuevo = interpretarHistoriaReglas(t.replace(/,\s+(?=\$?\d)/g, ' de '), hoyIso())
+    const { perfil: suma, agregados } = sumarPerfil(p, nuevo)
+    setLeyendo(false)
+    if (!agregados) {
+      setAvisoExtra('No encontré un monto en eso. Prueba con algo como «Pagamos internet de 120 al mes» o «Café Sol nos debe 800 para el 10 de diciembre».')
+      return
+    }
+    setP(suma)
+    if (nuevo.saldoHoy !== null) setSaldo(String(nuevo.saldoHoy))
+    setTextoTotal((x) => `${x}\n${t}`)
+    setExtra('')
+    setAvisoExtra(`Listo, agregué ${agregados === 1 ? '1 dato' : `${agregados} datos`}. Revísalos arriba.`)
+  }
   const crear = () => {
     const s = leerMonto(saldo)
-    onCrear(empresaDesdeHistoria({ ...p, saldoHoy: s }, hoyIso(), texto))
+    onCrear(empresaDesdeHistoria({ ...p, saldoHoy: s }, hoyIso(), textoTotal))
   }
-  const Lista = ({ titulo, k, items }: { titulo: string; k: 'ingresos' | 'gastos' | 'porCobrar' | 'porPagar'; items: { nombre: string; monto: number; detalle: string }[] }) =>
-    items.length ? (
-      <Tarjeta className="bg-white">
-        <Eyebrow tono="faint">{titulo}</Eyebrow>
-        <ul className="mt-2 divide-y divide-cream-200">
-          {items.map((it, i) => (
-            <li key={i} className="flex flex-wrap items-center gap-2 py-2">
-              <span className="min-w-0 flex-1 text-[14.5px] text-ink">
-                {it.nombre} <span className="text-[12.5px] text-ink-faint">· {it.detalle}</span>
-              </span>
-              <input aria-label={`Monto de ${it.nombre}`} defaultValue={it.monto} onBlur={(e) => montoDe(k, i, e.target.value)} inputMode="decimal" className="w-28 rounded-md border border-cream-300 px-2 py-1 text-right text-[14px] tabular-nums focus:border-moss focus:outline-none" />
-              <button aria-label={`Quitar ${it.nombre}`} onClick={() => quitar(k, i)} className="rounded p-1 text-ink-faint hover:bg-cream-100 hover:text-danger">
-                <X size={14} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Tarjeta>
-    ) : null
+  const agregarFila = (k: Clave, fila: FilaNueva) =>
+    setP((x) => {
+      if (k === 'ingresos') return { ...x, ingresos: [...x.ingresos, { nombre: fila.nombre, monto: fila.monto, frecuencia: fila.frecuencia, dia: null, plazoDias: null }] }
+      if (k === 'gastos') return { ...x, gastos: [...x.gastos, { concepto: fila.nombre, monto: fila.monto, categoria: fila.categoria, frecuencia: fila.frecuencia, dia: null }] }
+      return { ...x, [k]: [...x[k], { nombre: fila.nombre, monto: fila.monto, fecha: fila.fecha || null }] }
+    })
 
   return (
     <Marco>
@@ -198,11 +317,11 @@ function Revision({ perfil, texto, aviso, onVolver, onCrear }: { perfil: PerfilH
             <input className={claseInput} inputMode="decimal" value={saldo} onChange={(e) => setSaldo(e.target.value)} placeholder="0" />
           </Campo>
         </Tarjeta>
-        <Lista titulo="Lo que te entra" k="ingresos" items={p.ingresos.map((x) => ({ nombre: x.nombre, monto: x.monto, detalle: `${FREC[x.frecuencia]}${x.plazoDias ? ` · paga a ${x.plazoDias} días` : ''}` }))} />
+        <ListaRevision onQuitar={quitar} onMonto={montoDe} onAgregar={agregarFila} titulo="Lo que te entra" k="ingresos" items={p.ingresos.map((x) => ({ nombre: x.nombre, monto: x.monto, detalle: `${FREC[x.frecuencia]}${x.plazoDias ? ` · paga a ${x.plazoDias} días` : ''}` }))} />
         {p.ventasMensuales ? <p className="px-1 text-[13px] text-ink-soft">Ventas totales que mencionaste: {usd(p.ventasMensuales)} al mes. Lo que no asignaste a un cliente lo proyecto como «Otras ventas».</p> : null}
-        <Lista titulo="Lo que pagas" k="gastos" items={p.gastos.map((x) => ({ nombre: x.concepto, monto: x.monto, detalle: `${FREC[x.frecuencia]}${x.dia ? ` · el ${x.dia}` : ''} · ${x.categoria}` }))} />
-        <Lista titulo="Te deben" k="porCobrar" items={p.porCobrar.map((x) => ({ nombre: x.nombre, monto: x.monto, detalle: x.fecha ? conDia(x.fecha) : 'sin fecha' }))} />
-        <Lista titulo="Debes" k="porPagar" items={p.porPagar.map((x) => ({ nombre: x.nombre, monto: x.monto, detalle: x.fecha ? conDia(x.fecha) : 'sin fecha' }))} />
+        <ListaRevision onQuitar={quitar} onMonto={montoDe} onAgregar={agregarFila} titulo="Lo que pagas" k="gastos" items={p.gastos.map((x) => ({ nombre: x.concepto, monto: x.monto, detalle: `${FREC[x.frecuencia]}${x.dia ? ` · el ${x.dia}` : ''} · ${x.categoria}` }))} />
+        <ListaRevision onQuitar={quitar} onMonto={montoDe} onAgregar={agregarFila} titulo="Te deben" k="porCobrar" items={p.porCobrar.map((x) => ({ nombre: x.nombre, monto: x.monto, detalle: x.fecha ? conDia(x.fecha) : 'sin fecha' }))} />
+        <ListaRevision onQuitar={quitar} onMonto={montoDe} onAgregar={agregarFila} titulo="Debes" k="porPagar" items={p.porPagar.map((x) => ({ nombre: x.nombre, monto: x.monto, detalle: x.fecha ? conDia(x.fecha) : 'sin fecha' }))} />
         {!p.ingresos.length && !p.gastos.length && !p.ventasMensuales && <p className="rounded-lg bg-gold-wash p-3 text-[14px] text-gold">No encontré montos en tu historia. Puedes volver a contarla con cifras aproximadas, o crear la hoja así y contármelo día a día.</p>}
         {p.faltantes.length > 0 && (
           <Tarjeta>
@@ -214,12 +333,25 @@ function Revision({ perfil, texto, aviso, onVolver, onCrear }: { perfil: PerfilH
             </ul>
           </Tarjeta>
         )}
+        <Tarjeta className="bg-white" data-testid="agregar-mas">
+          <Eyebrow tono="faint">¿Se me pasó algo? Agrégalo aquí</Eyebrow>
+          <p className="mt-1 text-[13.5px] text-ink-soft">Cuéntamelo con tus palabras, por voz o por texto: un cliente, un gasto, una factura que te deben o una que debes.</p>
+          <div className="mt-3">
+            <CajaVoz id="agregar-historia" filas={2} valor={extra} onCambio={setExtra} onEnter={agregar} placeholder="Ej.: También pagamos internet, 120 al mes. Café Sol nos debe 800 para el 10 de diciembre." />
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <Boton variante="secundario" onClick={agregar} disabled={!extra.trim() || leyendo} data-testid="agregar-dato" icono={<ArrowRight size={16} />}>
+              {leyendo ? 'Leyendo…' : 'Agregar'}
+            </Boton>
+            {avisoExtra && <p className="text-[13px] text-ink-soft" role="status">{avisoExtra}</p>}
+          </div>
+        </Tarjeta>
         <div className="flex flex-wrap gap-3 pt-1">
           <Boton onClick={crear} icono={<ArrowRight size={16} />}>
             Crear mi flujo de caja
           </Boton>
           <Boton variante="secundario" onClick={onVolver} icono={<ArrowCounterClockwise size={16} />}>
-            Volver a contar
+            Empezar de nuevo
           </Boton>
         </div>
       </div>
@@ -295,331 +427,9 @@ const OPCIONES_AGREGAR: { forma: FormaPregunta; t: string }[] = [
   { forma: 'cuenta', t: 'Cuenta' },
 ]
 
-function Tablero({ empresa, onCambio, onBorrar }: { empresa: Empresa; onCambio: (e: Empresa) => void; onBorrar: () => void }) {
-  const h = empresa.hoja
-  const [boveda, setBoveda] = useState(false)
-  const [confirmarBorrado, setConfirmarBorrado] = useState(false)
-  const [detallado, setDetallado] = useState(false)
-  const cerrarBoveda = useCallback(() => setBoveda(false), [])
-  const periodos = useMemo(() => {
-    const inicio = lunesDe(h.hoy) > lunesDe(empresa.creada) ? sumarDias(lunesDe(h.hoy), -7) : lunesDe(h.hoy)
-    return semanas(inicio, sumarDias(lunesDe(h.hoy), 7 * 7 + 6))
-  }, [h.hoy, empresa.creada])
-  const futuras = proyectar(h, periodos).filter((r) => r.estado !== 'Real')
-  const minimo = futuras.reduce((a, b) => (b.saldoFinal < a.saldoFinal ? b : a), futuras[0])
-  const saldo = saldoAl(h, sumarDias(h.hoy, 1))
-  const cartera = totalPorCobrar(h)
-  const ultimo = [...empresa.chat].reverse().find((m) => m.de === 'Reishi' && m.fecha === h.hoy)
-  const ideas = ideasClaras(empresa)
-  const vencidos = alertas(empresa).filter((a) => /debía pagar|venció/.test(a.texto))
-  const rapidas = preguntasDeHoy(empresa)
-
-  return (
-    <Marco
-      derecha={
-        <>
-          <span className="rounded-full bg-moss-wash px-3 py-1 font-mono text-[11px] uppercase tracking-[0.08em] text-moss-hover" data-testid="dia-actual">
-            Día {empresa.dia} · {conDia(h.hoy)}
-          </span>
-          <button onClick={() => setBoveda(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-cream-300 bg-white px-3 py-2 text-[13px] text-ink hover:border-moss">
-            <Archive size={16} /> Ver bóveda ({empresa.notas.length})
-          </button>
-        </>
-      }
-    >
-      <div className="mb-5 flex flex-wrap items-end gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-moss">{empresa.giro || 'Tu empresa'}</p>
-          <h1 className="mt-1 font-display text-[30px] font-semibold leading-tight text-ink">{h.empresa}</h1>
-        </div>
-        <Boton variante="secundario" icono={<CalendarPlus size={16} />} onClick={() => onCambio(pasarDia(empresa))} data-testid="pasar-dia">
-          Pasar al día siguiente
-        </Boton>
-      </div>
-
-      {ultimo && (
-        <p key={ultimo.id} className="mb-4 flex animate-fadeUp gap-2 rounded-xl border border-teal-signal bg-teal-wash/50 px-4 py-3 text-[14px] text-ink" data-testid="ultimo-mensaje">
-          <SignalDot className="mt-1.5 shrink-0" />
-          <span>
-            <span className="font-medium text-teal-text">Reishi: </span>
-            {ultimo.texto}
-          </span>
-        </p>
-      )}
-
-      <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Kpi etiqueta={`Saldo hoy (${conDia(h.hoy)})`} valor={usd(saldo)} sub={`${h.cuentas.length} ${h.cuentas.length === 1 ? 'cuenta' : 'cuentas'}`} />
-        <Kpi
-          etiqueta="Punto más bajo · 8 semanas"
-          valor={usd(minimo.saldoFinal)}
-          variante={minimo.saldoFinal < h.colchon ? (minimo.saldoFinal < 0 ? 'contradiccion' : 'probable') : undefined}
-          sub={`Semana del ${corta(minimo.periodo.desde)} · ${minimo.saldoFinal < h.colchon ? `bajo tu colchón de ${usd(h.colchon)}` : `${usd(minimo.saldoFinal - h.colchon)} sobre el colchón`}`}
-        />
-        <Kpi etiqueta="En 8 semanas" valor={usd(futuras[futuras.length - 1].saldoFinal)} sub={futuras[futuras.length - 1].saldoFinal >= saldo ? 'Tu caja crece' : 'Tu caja se reduce'} />
-        <Kpi etiqueta="Por cobrar" valor={usd(cartera.total)} sub={cartera.vencido ? `${usd(cartera.vencido)} vencido` : 'Nada vencido'} />
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-[420px_1fr]">
-        <div className="min-w-0 space-y-4">
-          <Diario empresa={empresa} onCambio={onCambio} />
-
-          {rapidas.length > 0 && (
-            <Tarjeta className="bg-white">
-              <Eyebrow tono="faint">Un toque y listo</Eyebrow>
-              <ul className="mt-2 space-y-3">
-                {rapidas.map((q) => (
-                  <li key={q.id} className="space-y-2" data-testid="pregunta-rapida">
-                    <p className="text-[14.5px] text-ink">{q.texto}</p>
-                    <div className="flex gap-2">
-                      <Boton className="py-1.5" onClick={() => onCambio(aplicarAcciones(empresa, [q.accionSi]))}>
-                        {q.si}
-                      </Boton>
-                      <Boton className="py-1.5" variante="secundario" onClick={() => onCambio(posponer(empresa, q.id))}>
-                        {q.no}
-                      </Boton>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </Tarjeta>
-          )}
-
-          <Preguntale empresa={empresa} />
-
-          <Tarjeta>
-            <Eyebrow tono="faint">Conversación con Reishi</Eyebrow>
-            <ol className="mt-3 max-h-72 space-y-2 overflow-y-auto pr-1" data-testid="chat">
-              {[...empresa.chat].reverse().slice(0, 14).map((m) => (
-                <li key={m.id} className="text-[13px] leading-relaxed">
-                  <span className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink-faint">
-                    {conDia(m.fecha)} · {m.de}
-                  </span>
-                  <p className="text-ink">{m.texto}</p>
-                </li>
-              ))}
-            </ol>
-          </Tarjeta>
-
-          <div className="rounded-xl border border-cream-200">
-            <button onClick={() => setDetallado((d) => !d)} aria-expanded={detallado} className="flex w-full items-center gap-2 px-4 py-3 text-left text-[14px] text-ink-soft hover:text-ink">
-              <CaretDown size={14} className={cx('transition-transform', detallado && 'rotate-180')} />
-              Modo detallado: formularios, extractos y frase rápida
-            </button>
-            {detallado && <ModoDetallado empresa={empresa} onCambio={onCambio} />}
-          </div>
-
-          {empresa.historia && (
-            <details className="rounded-xl border border-cream-200 px-4 py-3 text-[13px] text-ink-soft">
-              <summary className="cursor-pointer">La historia con la que empezamos</summary>
-              <p className="mt-2 whitespace-pre-wrap leading-relaxed text-ink">{empresa.historia.texto}</p>
-            </details>
-          )}
-
-          <div className="pt-1">
-            {!confirmarBorrado ? (
-              <button className="inline-flex items-center gap-1.5 text-[13px] text-ink-faint hover:text-danger" onClick={() => setConfirmarBorrado(true)}>
-                <Trash size={14} /> Borrar mi empresa y empezar de nuevo
-              </button>
-            ) : (
-              <div className="flex flex-wrap items-center gap-2 text-[13px]">
-                <span className="text-ink-soft">Se borra todo lo guardado en este navegador.</span>
-                <Boton variante="secundario" className="py-1.5" onClick={onBorrar}>
-                  Sí, borrar
-                </Boton>
-                <button className="text-ink-faint hover:text-ink" onClick={() => setConfirmarBorrado(false)}>
-                  Cancelar
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="min-w-0 space-y-4">
-          <TuCamino empresa={empresa} onCambio={onCambio} />
-          <Tarjeta className="bg-white" data-testid="ideas">
-            <div className="flex items-center gap-2">
-              <Lightning size={16} className="text-moss" />
-              <Eyebrow>Ideas claras sobre tu negocio</Eyebrow>
-            </div>
-            <ul className="mt-3 space-y-3">
-              {ideas.map((i) => (
-                <li key={i.titulo} className="flex gap-3">
-                  <span className={cx('mt-1.5 h-2 w-2 shrink-0 rounded-full', i.nivel === 'confirmado' ? 'bg-moss' : i.nivel === 'probable' ? 'bg-gold' : 'bg-danger')} />
-                  <div>
-                    <p className="font-display text-[15.5px] font-semibold text-ink">{i.titulo}</p>
-                    <p className="text-[13.5px] leading-relaxed text-ink-soft">{i.detalle}</p>
-                  </div>
-                </li>
-              ))}
-              {vencidos.map((a) => (
-                <li key={a.texto} className="flex gap-3">
-                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-gold" />
-                  <p className="text-[13.5px] leading-relaxed text-ink">{a.texto}</p>
-                </li>
-              ))}
-            </ul>
-          </Tarjeta>
-          <HojaView hoja={h} periodos={periodos} nuevas={empresa.nuevas} alto={560} />
-        </div>
-      </div>
-      <PanelBoveda notas={empresa.notas} hoy={h.hoy} abierto={boveda} onCerrar={cerrarBoveda} titulo={`Bóveda de ${h.empresa}`} />
-    </Marco>
-  )
-}
-
-function Diario({ empresa, onCambio }: { empresa: Empresa; onCambio: (e: Empresa) => void }) {
-  const [texto, setTexto] = useState('')
-  const [pensando, setPensando] = useState(false)
-  const [propuesta, setPropuesta] = useState<{ acciones: Accion[]; activas: boolean[]; respuesta: string; aviso: string } | null>(null)
-  const ctl = useRef<AbortController | null>(null)
-
-  const entender = async () => {
-    const t = texto.trim()
-    if (!t) return
-    setPensando(true)
-    const sample = await capacidad('sample')
-    let r: { acciones: Accion[]; respuesta: string } | null = null
-    let aviso = ''
-    if (sample) {
-      ctl.current = new AbortController()
-      try {
-        r = normalizarAcciones(await sample.json(promptDiario(t, empresa), { signal: ctl.current.signal, modelTier: 'default', effort: 'low', cache: false }), empresa.hoja.hoy)
-      } catch (e) {
-        if ((e as { code?: string })?.code === 'cancelled') {
-          setPensando(false)
-          return
-        }
-        aviso = mensajeError(e)
-      }
-    }
-    if (!r) r = interpretarDiarioReglas(t, empresa.hoja.hoy)
-    setPensando(false)
-    setPropuesta({ ...r, activas: r.acciones.map(() => true), aviso })
-  }
-
-  return (
-    <Tarjeta className="border-moss-light bg-white">
-      <div className="flex items-center gap-3">
-        <Avatar nombre="Reishi" size={40} />
-        <div>
-          <Eyebrow>Cuéntame tu día</Eyebrow>
-          <p className="text-[13px] text-ink-soft">Qué entró, qué pagaste, quién te debe. Como te salga.</p>
-        </div>
-      </div>
-      {!propuesta ? (
-        <div className="mt-3 space-y-3">
-          <CajaVoz id="diario" filas={4} valor={texto} onCambio={setTexto} placeholder="Hoy me pagó Hotel Brisa 12 mil, pagué la luz, 180, y Café Central dice que paga el viernes." />
-          {pensando ? (
-            <p className="flex items-center gap-2 text-[13.5px] text-teal-text" role="status">
-              <SignalDot /> Reishi está anotando…
-              <button className="ml-2 text-ink-soft underline" onClick={() => ctl.current?.abort()}>
-                Detener
-              </button>
-            </p>
-          ) : (
-            <Boton onClick={entender} disabled={!texto.trim()} icono={<PaperPlaneRight size={16} />}>
-              Contarle a Reishi
-            </Boton>
-          )}
-        </div>
-      ) : (
-        <div className="mt-3 space-y-3" data-testid="propuesta-diario">
-          {propuesta.aviso && <p className="text-[12.5px] text-gold">{propuesta.aviso}</p>}
-          {propuesta.respuesta && <p className="text-[14px] leading-relaxed text-ink">{propuesta.respuesta}</p>}
-          {propuesta.acciones.length > 0 && (
-            <>
-              <p className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-ink-faint">Esto anotaría en tu hoja</p>
-              <ul className="space-y-1.5">
-                {propuesta.acciones.map((a, i) => (
-                  <li key={i}>
-                    <label className="flex cursor-pointer items-start gap-2 text-[14px] text-ink">
-                      <input type="checkbox" className="mt-1 h-4 w-4 accent-[#556746]" checked={propuesta.activas[i]} onChange={(e) => setPropuesta((p) => p && { ...p, activas: p.activas.map((x, j) => (j === i ? e.target.checked : x)) })} />
-                      {describirAccion(a)}
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          <div className="flex flex-wrap gap-2">
-            {propuesta.acciones.length > 0 && (
-              <Boton
-                icono={<Check size={16} />}
-                onClick={() => {
-                  onCambio(aplicarAcciones(empresa, propuesta.acciones.filter((_, i) => propuesta.activas[i]), propuesta.respuesta))
-                  setPropuesta(null)
-                  setTexto('')
-                }}
-              >
-                Guardar en mi hoja
-              </Boton>
-            )}
-            <Boton variante="secundario" onClick={() => setPropuesta(null)}>
-              {propuesta.acciones.length ? 'Corregir' : 'Volver'}
-            </Boton>
-          </div>
-        </div>
-      )}
-    </Tarjeta>
-  )
-}
-
-function Preguntale({ empresa }: { empresa: Empresa }) {
-  const [disponible, setDisponible] = useState(false)
-  const [pregunta, setPregunta] = useState('')
-  const [respuesta, setRespuesta] = useState('')
-  const [pensando, setPensando] = useState(false)
-  useEffect(() => {
-    capacidad('sample').then((s) => setDisponible(!!s))
-  }, [])
-  if (!disponible) return null
-  const sugerencias = ['¿Hacia dónde va mi negocio?', '¿Puedo contratar a alguien más?', '¿Qué semana debo cuidar?']
-  const preguntar = async (q: string) => {
-    const sample = await capacidad('sample')
-    if (!sample || !q.trim()) return
-    setPensando(true)
-    setRespuesta('')
-    try {
-      await sample(promptPregunta(q, empresa), { cache: false, onText: ({ text }: { text: string }) => setRespuesta(text) })
-    } catch (e) {
-      setRespuesta((e as { text?: string }).text || mensajeError(e))
-    } finally {
-      setPensando(false)
-    }
-  }
-  return (
-    <Tarjeta className="bg-white">
-      <div className="flex items-center gap-2">
-        <ChatCircleText size={16} className="text-moss" />
-        <Eyebrow>Pregúntale a Reishi</Eyebrow>
-      </div>
-      <form
-        className="mt-3 flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault()
-          preguntar(pregunta)
-        }}
-      >
-        <input className={claseInput} value={pregunta} onChange={(e) => setPregunta(e.target.value)} placeholder="Pregunta lo que quieras sobre tu caja" aria-label="Pregunta para Reishi" />
-        <Boton type="submit" disabled={pensando || !pregunta.trim()} className="shrink-0 px-3" aria-label="Preguntar">
-          <PaperPlaneRight size={16} />
-        </Boton>
-      </form>
-      <div className="mt-2 flex flex-wrap gap-1.5">
-        {sugerencias.map((s) => (
-          <button key={s} onClick={() => { setPregunta(s); preguntar(s) }} className="rounded-full border border-cream-300 px-2.5 py-1 text-[12px] text-ink-soft hover:border-moss hover:text-ink">
-            {s}
-          </button>
-        ))}
-      </div>
-      {(pensando || respuesta) && <p className="mt-3 whitespace-pre-wrap text-[14px] leading-relaxed text-ink">{respuesta || 'Pensando…'}</p>}
-    </Tarjeta>
-  )
-}
-
-function ModoDetallado({ empresa, onCambio }: { empresa: Empresa; onCambio: (e: Empresa) => void }) {
+export function ModoDetallado({ empresa, onCambio, inicial = 'cobro' }: { empresa: Empresa; onCambio: (e: Empresa) => void; inicial?: FormaPregunta }) {
   const [frase, setFrase] = useState('')
-  const [agregar, setAgregar] = useState<FormaPregunta>('cobro')
+  const [agregar, setAgregar] = useState<FormaPregunta>(inicial)
   const interp = useMemo(() => (frase.trim() ? interpretarFrase(frase, empresa.hoja.hoy) : null), [frase, empresa.hoja.hoy])
   const preguntas = preguntasDelDia(empresa).filter((p) => p.forma === 'extracto')
   return (

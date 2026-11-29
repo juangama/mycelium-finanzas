@@ -5,11 +5,19 @@ import type { Fuente, HojaDeCaja, Movimiento, Periodicidad, PorCobrar, Programad
 import { leerMonto, usd } from '../lib/dinero'
 import { aDiaHabil, aIso, conDia, diaSemana, diasEntre, sumarDias } from '../lib/fechas'
 
+export interface Cambio {
+  etiqueta: string
+  antes: number
+  despues: number
+}
+
 export interface MensajeChat {
   id: string
   de: 'Reishi' | 'Tú'
   texto: string
   fecha: string
+  /** Cómo cambiaron los números clave con este mensaje. */
+  cambios?: Cambio[]
 }
 
 export interface Empresa {
@@ -519,8 +527,8 @@ export interface Interpretacion {
   resumen: string
 }
 
-const PALABRAS_COBRO = /^(me pagaron|nos pagaron|cobro|cobr[eé]|cobrar|cbro|me pagan|me paga|me deben|me debe|nos deben|nos debe|nos pagan|entra|ingreso|recibo|recib[ií]|factura a|factur[eé]|venta|vend[ií])(?=\s|$)/i
-const PASADO = /^(me pagaron|nos pagaron|cobr[eé]|recib[ií]|vend[ií]|pagu[eé]|pag[eé]|gast[eé]|compr[eé])(?=\s|$)/i
+const PALABRAS_COBRO = /^(me pagaron|nos pagaron|me consignaron|me transfirieron|nos consignaron|nos transfirieron|entr[oó]|lleg[oó]|ingres[oó]|cobro|cobr[eé]|cobrar|cbro|me pagan|me paga|me deben|me debe|nos deben|nos debe|nos pagan|entra|ingreso|recibo|recib[ií]|factura a|factur[eé]|venta|vend[ií])(?=\s|$)/i
+const PASADO = /^(me pagaron|nos pagaron|me consignaron|me transfirieron|nos consignaron|nos transfirieron|entr[oó]|lleg[oó]|ingres[oó]|cobr[eé]|recib[ií]|vend[ií]|pagu[eé]|pag[eé]|gast[eé]|compr[eé])(?=\s|$)/i
 const PALABRAS_PAGO = /^(pago|pgo|pag[eé]|pagu[eé]|pagar|pagamos|pagaremos|sale|egreso|gasto|gast[eé]|debo|debemos|compra|compr[eé]|abono)(?=\s|$)/i
 
 /** Entiende frases como "cobro 1200 Acme 3 dic" o "pago arriendo 2500 cada mes el 5". Sin IA: reglas. */
@@ -530,6 +538,13 @@ export function interpretarFrase(frase: string, hoy: string): Interpretacion | n
     .replace(/\s+/g, ' ')
     .replace(/(\d+(?:[.,]\d+)?)\s*(mil|millones|mill[oó]n)\b/gi, (_, n: string, u: string) => String(Math.round(Number(n.replace(',', '.')) * (u.toLowerCase() === 'mil' ? 1000 : 1_000_000))))
   if (!t) return null
+  // "Hoy entró…", "Ayer pagué…": la palabra de tiempo al inicio fija la fecha.
+  let fechaInicial: string | null = null
+  const tm = t.match(/^(hoy|ayer|anoche|esta ma[ñn]ana)\s*,?\s+/i)
+  if (tm) {
+    fechaInicial = /ayer|anoche/i.test(tm[1]) ? sumarDias(hoy, -1) : hoy
+    t = t.slice(tm[0].length)
+  }
   let tipo: 'cobro' | 'pago' | null = null
   const pasado = PASADO.test(t)
   const mc = t.match(PALABRAS_COBRO)
@@ -547,7 +562,7 @@ export function interpretarFrase(frase: string, hoy: string): Interpretacion | n
   else if (/quincenal|cada 15 d[ií]as|cada quincena/i.test(t)) periodicidad = 'quincenal'
   t = t.replace(/cada mes|mensual(?:mente)?|todos los meses|quincenal|cada 15 d[ií]as|cada quincena/gi, ' ')
 
-  let fecha: string | null = null
+  let fecha: string | null = fechaInicial
   const relativas: [RegExp, () => string][] = [
     [/\bhoy\b/i, () => hoy],
     [/\bpasado ma[ñn]ana\b/i, () => sumarDias(hoy, 2)],
@@ -598,6 +613,7 @@ export function interpretarFrase(frase: string, hoy: string): Interpretacion | n
   t = t.replace(mm![1], ' ')
 
   const concepto = t
+    .replace(/[,;:.]+(?=\s|$)/g, ' ')
     .replace(/(?<![\p{L}\p{N}])(de|a|por|para|el|la|los|las|en|con|del|hoy)(?![\p{L}\p{N}])/giu, ' ')
     .replace(/\s+/g, ' ')
     .trim()

@@ -261,7 +261,7 @@ export function ideasClaras(e: Empresa): Idea[] {
   const lineas = res.flatMap((r) => r.lineas)
   const reales = lineas.filter((l) => l.certeza === 'real').length
   const estimadas = lineas.filter((l) => l.certeza !== 'real').length
-  if (estimadas) ideas.push({ nivel: 'probable', titulo: reales ? `${reales} movimientos reales afinan tu proyección` : 'Tu proyección todavía es un estimado', detalle: `Cada vez que me cuentas qué entró o salió, cambio un estimado por un dato real. ${reales ? 'Ya voy aprendiendo cómo se mueve tu caja.' : 'Cuéntame mañana qué pasó con la plata.'}` })
+  if (estimadas) ideas.push({ nivel: 'probable', titulo: reales ? `${reales} ${reales === 1 ? 'movimiento real afina' : 'movimientos reales afinan'} tu proyección` : 'Tu proyección todavía es un estimado', detalle: `Cada vez que me cuentas qué entró o salió, cambio un estimado por un dato real. ${reales ? 'Ya voy aprendiendo cómo se mueve tu caja.' : 'Cuéntame mañana qué pasó con el dinero.'}` })
   return ideas.slice(0, 5)
 }
 

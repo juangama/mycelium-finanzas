@@ -4,6 +4,15 @@ import { useDemo } from '../demo/contexto'
 import { Lockup } from '../demo/Shell'
 import { ir } from '../lib/ruta'
 
+function empezarDemo() {
+  try {
+    sessionStorage.removeItem('mycelium-recorrido-vela')
+  } catch {
+    /* sin almacenamiento */
+  }
+  ir('/demo')
+}
+
 export function Inicio() {
   const { reiniciar } = useDemo()
   return (
@@ -25,7 +34,7 @@ export function Inicio() {
                 icono={<PlayCircle size={18} />}
                 onClick={() => {
                   reiniciar()
-                  ir('/demo/1')
+                  empezarDemo()
                 }}
               >
                 Ver la demo guiada
@@ -50,7 +59,7 @@ export function Inicio() {
             <Eyebrow tono="faint">2 minutos · Vela Industrial</Eyebrow>
             <h2 className="mt-2 font-display text-[22px] font-semibold text-ink">Demo guiada</h2>
             <p className="mt-2 flex-1 text-[15px] leading-relaxed text-ink-soft">
-              Un lunes a las 9:04 a. m. en una empresa de empaques de 42 personas. Onboarding en tres pasos y, después, lo que Reishi encuentra:
+              Un lunes a las 9:04 a. m. en una empresa de empaques de 42 personas. Martín le comparte a Reishi lo que ya tiene y, en una mañana, esto es lo que Reishi encuentra:
             </p>
             <ul className="mt-3 space-y-1.5 text-[14px] text-ink">
               <li>$14,200 de NortePack trabados por una nota de entrega que ya estaba en la carpeta compartida.</li>
@@ -61,7 +70,7 @@ export function Inicio() {
               className="mt-4 inline-flex items-center gap-1.5 self-start text-[14px] font-medium text-moss-hover hover:underline"
               onClick={() => {
                 reiniciar()
-                ir('/demo/1')
+                empezarDemo()
               }}
             >
               Empezar <ArrowRight size={15} />
@@ -71,7 +80,7 @@ export function Inicio() {
             <Eyebrow tono="faint">Por voz o por texto · tu empresa</Eyebrow>
             <h2 className="mt-2 font-display text-[22px] font-semibold text-ink">Cuéntame tu empresa</h2>
             <p className="mt-2 flex-1 text-[15px] leading-relaxed text-ink-soft">
-              Háblale a Reishi un par de minutos sobre tu negocio: qué haces, cuánto vendes, tus clientes y tus gastos. Con eso arma tu flujo de caja proyectado, y cada día le cuentas qué pasó con la plata. Sin formularios.
+              Háblale a Reishi un par de minutos sobre tu negocio: qué haces, cuánto vendes, tus clientes y tus gastos. Con eso arma tu flujo de caja proyectado, y cada día le cuentas qué pasó con el dinero. Sin formularios.
             </p>
             <button className="mt-4 inline-flex items-center gap-1.5 self-start text-[14px] font-medium text-moss-hover hover:underline" onClick={() => ir('/empresa')}>
               Contar mi empresa <ArrowRight size={15} />
