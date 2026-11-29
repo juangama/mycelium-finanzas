@@ -80,7 +80,7 @@ export function Inicio() {
             <Eyebrow tono="faint">Por voz o por texto · tu empresa</Eyebrow>
             <h2 className="mt-2 font-display text-[22px] font-semibold text-ink">Cuéntame tu empresa</h2>
             <p className="mt-2 flex-1 text-[15px] leading-relaxed text-ink-soft">
-              Háblale a Reishi un par de minutos sobre tu negocio: qué haces, cuánto vendes, tus clientes y tus gastos. Con eso arma tu flujo de caja proyectado, y cada día le cuentas qué pasó con la plata. Sin formularios.
+              Háblale a Reishi un par de minutos sobre tu negocio: qué haces, cuánto vendes, tus clientes y tus gastos. Con eso arma tu flujo de caja proyectado, y cada día le cuentas qué pasó con el dinero. Sin formularios.
             </p>
             <button className="mt-4 inline-flex items-center gap-1.5 self-start text-[14px] font-medium text-moss-hover hover:underline" onClick={() => ir('/empresa')}>
               Contar mi empresa <ArrowRight size={15} />
